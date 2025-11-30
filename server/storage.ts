@@ -432,6 +432,8 @@ export class DatabaseStorage implements IStorage {
           priceTier: hungryVenues.priceTier,
           address: hungryVenues.address,
           image: hungryVenues.image,
+          lat: hungryVenues.lat,
+          lng: hungryVenues.lng,
         }
       })
       .from(hungryVenueScores)

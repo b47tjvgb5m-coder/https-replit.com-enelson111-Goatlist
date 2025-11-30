@@ -24,7 +24,10 @@ import {
   TrendingUp,
   Clock,
   Share2,
-  MessageSquare
+  MessageSquare,
+  ExternalLink,
+  CalendarCheck,
+  Car
 } from "lucide-react";
 
 const cuisineCategories = [
@@ -64,6 +67,8 @@ interface Venue {
   priceTier: string;
   address: string;
   image?: string;
+  lat?: number;
+  lng?: number;
 }
 
 interface LeaderboardEntry {
@@ -84,6 +89,27 @@ interface PowerRank {
 }
 
 const MOCK_USER_ID = "user_1";
+
+function generateOpenTableUrl(venueName: string, locality: string): string {
+  const searchQuery = encodeURIComponent(`${venueName} ${locality}`);
+  return `https://www.opentable.com/s/?q=${searchQuery}`;
+}
+
+function generateUberUrl(venue: Venue): string {
+  if (venue.lat && venue.lng) {
+    const nickname = encodeURIComponent(venue.name);
+    return `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${venue.lat}&dropoff[longitude]=${venue.lng}&dropoff[nickname]=${nickname}`;
+  }
+  const destination = encodeURIComponent(venue.address);
+  return `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[formatted_address]=${destination}`;
+}
+
+function generateLyftUrl(venue: Venue): string {
+  if (venue.lat && venue.lng) {
+    return `https://lyft.com/ride?id=lyft&destination[latitude]=${venue.lat}&destination[longitude]=${venue.lng}`;
+  }
+  return `https://lyft.com/ride?id=lyft`;
+}
 
 export default function Hungry() {
   const [step, setStep] = useState<"location" | "cuisine" | "results">("location");
@@ -469,29 +495,82 @@ export default function Hungry() {
                                     </span>
                                   </div>
                                 </div>
-                                <div className="flex flex-col items-end gap-2">
-                                  {entry.venue?.image && (
-                                    <div className="w-16 h-16 rounded-lg overflow-hidden bg-secondary">
-                                      <img src={entry.venue.image} alt={entry.venue.name} className="w-full h-full object-cover" />
-                                    </div>
-                                  )}
+                                {entry.venue?.image && (
+                                  <div className="w-16 h-16 rounded-lg overflow-hidden bg-secondary flex-shrink-0">
+                                    <img src={entry.venue.image} alt={entry.venue.name} className="w-full h-full object-cover" />
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Action Buttons */}
+                              <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t">
+                                <a
+                                  href={generateOpenTableUrl(entry.venue?.name || "", selectedLocality?.name || "")}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  data-testid={`button-reserve-venue-${entry.venueId}`}
+                                >
                                   <Button
-                                    variant="ghost"
+                                    variant="outline"
                                     size="sm"
-                                    className="gap-1 text-primary hover:text-primary hover:bg-primary/10"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      if (entry.venue) {
-                                        setSelectedVenueForShare(entry.venue);
-                                        setShareDialogOpen(true);
-                                      }
-                                    }}
-                                    data-testid={`button-share-venue-${entry.venueId}`}
+                                    className="gap-1.5 text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
                                   >
-                                    <Share2 className="w-4 h-4" />
-                                    <span className="text-xs">Share</span>
+                                    <CalendarCheck className="w-4 h-4" />
+                                    Reservation
                                   </Button>
-                                </div>
+                                </a>
+
+                                <a
+                                  href={entry.venue ? generateUberUrl(entry.venue) : "#"}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  data-testid={`button-uber-venue-${entry.venueId}`}
+                                >
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="gap-1.5"
+                                  >
+                                    <Car className="w-4 h-4" />
+                                    Uber
+                                  </Button>
+                                </a>
+
+                                <a
+                                  href={entry.venue ? generateLyftUrl(entry.venue) : "#"}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  data-testid={`button-lyft-venue-${entry.venueId}`}
+                                >
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="gap-1.5 text-pink-600 border-pink-200 hover:bg-pink-50 hover:border-pink-300"
+                                  >
+                                    <Car className="w-4 h-4" />
+                                    Lyft
+                                  </Button>
+                                </a>
+
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="gap-1.5 text-primary hover:text-primary hover:bg-primary/10 ml-auto"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (entry.venue) {
+                                      setSelectedVenueForShare(entry.venue);
+                                      setShareDialogOpen(true);
+                                    }
+                                  }}
+                                  data-testid={`button-share-venue-${entry.venueId}`}
+                                >
+                                  <Share2 className="w-4 h-4" />
+                                  Share
+                                </Button>
                               </div>
                             </div>
                           </div>
