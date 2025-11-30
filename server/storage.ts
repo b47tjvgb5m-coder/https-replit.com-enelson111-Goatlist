@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Kit, type InsertKit, type KitProduct, type InsertKitProduct, type GoatRank, type InsertGoatRank, type RankOption, type InsertRankOption, type UserVote, type InsertUserVote, type Post, type InsertPost, type RekoTransaction, type InsertRekoTransaction, type HungryLocality, type InsertHungryLocality, type HungryVenue, type InsertHungryVenue, type HungryPowerRank, type InsertHungryPowerRank, type HungryBallot, type InsertHungryBallot, users, kits, kitProducts, goatRanks, rankOptions, userVotes, posts, rekoTransactions, hungryLocalities, hungryVenues, hungryPowerRanks, hungryBallots, hungryVenueScores } from "@shared/schema";
+import { type User, type InsertUser, type Kit, type InsertKit, type KitProduct, type InsertKitProduct, type GoatRank, type InsertGoatRank, type RankOption, type InsertRankOption, type UserVote, type InsertUserVote, type Post, type InsertPost, type RekoTransaction, type InsertRekoTransaction, type HungryLocality, type InsertHungryLocality, type HungryVenue, type InsertHungryVenue, type HungryPowerRank, type InsertHungryPowerRank, type HungryBallot, type InsertHungryBallot, type HungryRekoShare, type InsertHungryRekoShare, users, kits, kitProducts, goatRanks, rankOptions, userVotes, posts, rekoTransactions, hungryLocalities, hungryVenues, hungryPowerRanks, hungryBallots, hungryVenueScores, hungryRekoShares } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
 
@@ -56,12 +56,19 @@ export interface IStorage {
   getHungryLocalityBySlug(slug: string): Promise<HungryLocality | undefined>;
   createHungryLocality(locality: InsertHungryLocality): Promise<HungryLocality>;
   getHungryVenues(localityId: string, cuisine?: string, priceTier?: string): Promise<HungryVenue[]>;
+  getHungryVenueById(id: string): Promise<HungryVenue | undefined>;
   createHungryVenue(venue: InsertHungryVenue): Promise<HungryVenue>;
   getHungryPowerRanks(localityId: string, cuisine?: string): Promise<HungryPowerRank[]>;
   getHungryPowerRank(id: string): Promise<HungryPowerRank | undefined>;
   createHungryPowerRank(powerRank: InsertHungryPowerRank): Promise<HungryPowerRank>;
   submitHungryBallot(ballot: InsertHungryBallot): Promise<HungryBallot>;
   getHungryLeaderboard(powerRankId: string): Promise<any[]>;
+
+  // Reko Shares operations
+  createRekoShare(share: InsertHungryRekoShare): Promise<HungryRekoShare>;
+  getRekoSharesByVenue(venueId: string, limit?: number): Promise<any[]>;
+  getRekoSharesByUser(userId: string, limit?: number): Promise<any[]>;
+  getRecentRekoShares(limit?: number): Promise<any[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -505,6 +512,94 @@ export class DatabaseStorage implements IStorage {
       ranks: rankResults,
       venues: venueResults,
     };
+  }
+
+  // Get venue by ID
+  async getHungryVenueById(id: string): Promise<HungryVenue | undefined> {
+    const [venue] = await db.select().from(hungryVenues)
+      .where(eq(hungryVenues.id, id))
+      .limit(1);
+    return venue;
+  }
+
+  // Reko Share operations
+  async createRekoShare(share: InsertHungryRekoShare): Promise<HungryRekoShare> {
+    const [newShare] = await db.insert(hungryRekoShares).values(share).returning();
+    return newShare;
+  }
+
+  async getRekoSharesByVenue(venueId: string, limit: number = 20): Promise<any[]> {
+    return db
+      .select({
+        id: hungryRekoShares.id,
+        comment: hungryRekoShares.comment,
+        rating: hungryRekoShares.rating,
+        rekoEarned: hungryRekoShares.rekoEarned,
+        createdAt: hungryRekoShares.createdAt,
+        user: {
+          id: users.id,
+          name: users.name,
+          handle: users.handle,
+          avatar: users.avatar,
+        }
+      })
+      .from(hungryRekoShares)
+      .leftJoin(users, eq(hungryRekoShares.userId, users.id))
+      .where(eq(hungryRekoShares.venueId, venueId))
+      .orderBy(desc(hungryRekoShares.createdAt))
+      .limit(limit);
+  }
+
+  async getRekoSharesByUser(userId: string, limit: number = 20): Promise<any[]> {
+    return db
+      .select({
+        id: hungryRekoShares.id,
+        comment: hungryRekoShares.comment,
+        rating: hungryRekoShares.rating,
+        rekoEarned: hungryRekoShares.rekoEarned,
+        createdAt: hungryRekoShares.createdAt,
+        venue: {
+          id: hungryVenues.id,
+          name: hungryVenues.name,
+          cuisine: hungryVenues.cuisine,
+          address: hungryVenues.address,
+          image: hungryVenues.image,
+        }
+      })
+      .from(hungryRekoShares)
+      .leftJoin(hungryVenues, eq(hungryRekoShares.venueId, hungryVenues.id))
+      .where(eq(hungryRekoShares.userId, userId))
+      .orderBy(desc(hungryRekoShares.createdAt))
+      .limit(limit);
+  }
+
+  async getRecentRekoShares(limit: number = 20): Promise<any[]> {
+    return db
+      .select({
+        id: hungryRekoShares.id,
+        comment: hungryRekoShares.comment,
+        rating: hungryRekoShares.rating,
+        rekoEarned: hungryRekoShares.rekoEarned,
+        createdAt: hungryRekoShares.createdAt,
+        user: {
+          id: users.id,
+          name: users.name,
+          handle: users.handle,
+          avatar: users.avatar,
+        },
+        venue: {
+          id: hungryVenues.id,
+          name: hungryVenues.name,
+          cuisine: hungryVenues.cuisine,
+          address: hungryVenues.address,
+          image: hungryVenues.image,
+        }
+      })
+      .from(hungryRekoShares)
+      .leftJoin(users, eq(hungryRekoShares.userId, users.id))
+      .leftJoin(hungryVenues, eq(hungryRekoShares.venueId, hungryVenues.id))
+      .orderBy(desc(hungryRekoShares.createdAt))
+      .limit(limit);
   }
 }
 

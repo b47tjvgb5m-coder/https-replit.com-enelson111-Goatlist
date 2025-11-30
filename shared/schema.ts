@@ -264,3 +264,22 @@ export const insertHungryVenueScoreSchema = createInsertSchema(hungryVenueScores
 });
 export type InsertHungryVenueScore = z.infer<typeof insertHungryVenueScoreSchema>;
 export type HungryVenueScore = typeof hungryVenueScores.$inferSelect;
+
+// Hungry Reko Shares Table - User recommendations on restaurants visited
+export const hungryRekoShares = pgTable("hungry_reko_shares", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  venueId: varchar("venue_id").notNull().references(() => hungryVenues.id),
+  comment: varchar("comment", { length: 100 }).notNull(), // 100 character limit
+  rating: integer("rating").notNull(), // 1-5 stars
+  rekoEarned: integer("reko_earned").notNull().default(25), // REKO tokens earned for sharing
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertHungryRekoShareSchema = createInsertSchema(hungryRekoShares).omit({
+  id: true,
+  createdAt: true,
+  rekoEarned: true,
+});
+export type InsertHungryRekoShare = z.infer<typeof insertHungryRekoShareSchema>;
+export type HungryRekoShare = typeof hungryRekoShares.$inferSelect;
