@@ -1,8 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertKitSchema, insertKitProductSchema, insertGoatRankSchema, insertRankOptionSchema, insertPostSchema, insertHungryLocalitySchema, insertHungryVenueSchema, insertHungryPowerRankSchema, insertHungryBallotSchema } from "@shared/schema";
+import { insertKitSchema, insertKitProductSchema, insertGoatRankSchema, insertRankOptionSchema, insertPostSchema, insertHungryLocalitySchema, insertHungryVenueSchema, insertHungryPowerRankSchema, insertHungryBallotSchema, insertVirtualInfluencerSchema, insertConversationSchema, insertMessageSchema } from "@shared/schema";
 import { fromError } from "zod-validation-error";
+import { generateInfluencerResponse, generateWelcomeMessage, generateRecommendationResponse, type InfluencerPersona, type ChatMessage, type ConversationContext } from "./ai";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -979,6 +980,245 @@ export async function registerRoutes(
     } catch (error: any) {
       console.error("Get venue error:", error);
       res.status(500).json({ error: "Failed to get venue" });
+    }
+  });
+
+  // ========================================
+  // VIRTUAL INFLUENCER ROUTES
+  // ========================================
+
+  // Get all virtual influencers
+  app.get("/api/influencers", async (req, res) => {
+    try {
+      const type = req.query.type as string | undefined;
+      const influencers = await storage.getVirtualInfluencers(type);
+      res.json(influencers);
+    } catch (error: any) {
+      console.error("Get influencers error:", error);
+      res.status(500).json({ error: "Failed to get influencers" });
+    }
+  });
+
+  // Get single influencer by ID
+  app.get("/api/influencers/:id", async (req, res) => {
+    try {
+      const influencer = await storage.getVirtualInfluencer(req.params.id);
+      if (!influencer) {
+        return res.status(404).json({ error: "Influencer not found" });
+      }
+      res.json(influencer);
+    } catch (error: any) {
+      console.error("Get influencer error:", error);
+      res.status(500).json({ error: "Failed to get influencer" });
+    }
+  });
+
+  // Get influencer by handle
+  app.get("/api/influencers/handle/:handle", async (req, res) => {
+    try {
+      const influencer = await storage.getVirtualInfluencerByHandle(req.params.handle);
+      if (!influencer) {
+        return res.status(404).json({ error: "Influencer not found" });
+      }
+      res.json(influencer);
+    } catch (error: any) {
+      console.error("Get influencer error:", error);
+      res.status(500).json({ error: "Failed to get influencer" });
+    }
+  });
+
+  // Create virtual influencer (admin only in production)
+  app.post("/api/influencers", async (req, res) => {
+    try {
+      const influencerData = insertVirtualInfluencerSchema.parse(req.body);
+      const influencer = await storage.createVirtualInfluencer(influencerData);
+      res.status(201).json(influencer);
+    } catch (error) {
+      const validationError = fromError(error);
+      res.status(400).json({ error: validationError.toString() });
+    }
+  });
+
+  // ========================================
+  // CHAT/CONVERSATION ROUTES
+  // ========================================
+
+  // Get user's conversations
+  app.get("/api/conversations", async (req, res) => {
+    try {
+      const userId = req.query.userId as string;
+      if (!userId) {
+        return res.status(400).json({ error: "userId required" });
+      }
+      const conversations = await storage.getUserConversations(userId);
+      res.json(conversations);
+    } catch (error: any) {
+      console.error("Get conversations error:", error);
+      res.status(500).json({ error: "Failed to get conversations" });
+    }
+  });
+
+  // Get single conversation with messages
+  app.get("/api/conversations/:id", async (req, res) => {
+    try {
+      const conversation = await storage.getConversation(req.params.id);
+      if (!conversation) {
+        return res.status(404).json({ error: "Conversation not found" });
+      }
+      const messages = await storage.getMessages(req.params.id);
+      res.json({ ...conversation, messages });
+    } catch (error: any) {
+      console.error("Get conversation error:", error);
+      res.status(500).json({ error: "Failed to get conversation" });
+    }
+  });
+
+  // Start new conversation with an influencer
+  app.post("/api/conversations", async (req, res) => {
+    try {
+      const { userId, influencerId, context } = req.body;
+      
+      if (!userId || !influencerId) {
+        return res.status(400).json({ error: "userId and influencerId required" });
+      }
+      
+      // Get the influencer
+      const influencer = await storage.getVirtualInfluencer(influencerId);
+      if (!influencer) {
+        return res.status(404).json({ error: "Influencer not found" });
+      }
+      
+      // Create the conversation
+      const conversation = await storage.createConversation({
+        userId,
+        influencerId,
+        context: context ? JSON.stringify(context) : undefined,
+      });
+      
+      // Generate welcome message from the influencer
+      const persona: InfluencerPersona = {
+        name: influencer.name,
+        handle: influencer.handle,
+        bio: influencer.bio,
+        type: influencer.type,
+        personality: influencer.personality,
+        expertise: influencer.expertise || [],
+      };
+      
+      const welcomeMessage = await generateWelcomeMessage(persona);
+      
+      // Save the welcome message
+      const message = await storage.createMessage({
+        conversationId: conversation.id,
+        role: 'assistant',
+        content: welcomeMessage,
+      });
+      
+      res.status(201).json({ 
+        conversation, 
+        messages: [message],
+        influencer 
+      });
+    } catch (error: any) {
+      console.error("Create conversation error:", error);
+      res.status(500).json({ error: "Failed to create conversation", details: error.message });
+    }
+  });
+
+  // Send message in conversation
+  app.post("/api/conversations/:id/messages", async (req, res) => {
+    try {
+      const conversationId = req.params.id;
+      const { content, userId } = req.body;
+      
+      if (!content || !userId) {
+        return res.status(400).json({ error: "content and userId required" });
+      }
+      
+      // Get conversation
+      const conversation = await storage.getConversation(conversationId);
+      if (!conversation) {
+        return res.status(404).json({ error: "Conversation not found" });
+      }
+      
+      // Get influencer
+      const influencer = await storage.getVirtualInfluencer(conversation.influencerId);
+      if (!influencer) {
+        return res.status(404).json({ error: "Influencer not found" });
+      }
+      
+      // Save user message
+      const userMessage = await storage.createMessage({
+        conversationId,
+        role: 'user',
+        content,
+      });
+      
+      // Get conversation history
+      const allMessages = await storage.getMessages(conversationId, 20);
+      const chatHistory: ChatMessage[] = allMessages.slice(0, -1).map(m => ({
+        role: m.role as 'user' | 'assistant',
+        content: m.content,
+      }));
+      
+      // Build persona
+      const persona: InfluencerPersona = {
+        name: influencer.name,
+        handle: influencer.handle,
+        bio: influencer.bio,
+        type: influencer.type,
+        personality: influencer.personality,
+        expertise: influencer.expertise || [],
+      };
+      
+      // Parse context if available
+      let context: ConversationContext | undefined;
+      if (conversation.context) {
+        try {
+          context = JSON.parse(conversation.context);
+        } catch (e) {
+          // Ignore parse errors
+        }
+      }
+      
+      // Check if this is a recommendation request
+      let aiResponse: string;
+      const isRecommendationQuery = /recommend|suggest|best|where should|what's good|looking for/i.test(content);
+      
+      if (isRecommendationQuery && influencer.type === 'food_expert' && context?.userLocation) {
+        // Get recommendations from the API
+        const recommendations = await storage.getRecommendations(
+          context.userLocation.lat,
+          context.userLocation.lng,
+          context.currentCuisine || 'american',
+          undefined
+        );
+        
+        aiResponse = await generateRecommendationResponse(
+          persona,
+          content,
+          recommendations.communityResults.map((r: any) => r.venue) || [],
+          context
+        );
+      } else {
+        // Generate regular response
+        aiResponse = await generateInfluencerResponse(persona, chatHistory, content, context);
+      }
+      
+      // Save AI response
+      const assistantMessage = await storage.createMessage({
+        conversationId,
+        role: 'assistant',
+        content: aiResponse,
+      });
+      
+      res.json({
+        userMessage,
+        assistantMessage,
+      });
+    } catch (error: any) {
+      console.error("Send message error:", error);
+      res.status(500).json({ error: "Failed to send message", details: error.message });
     }
   });
 

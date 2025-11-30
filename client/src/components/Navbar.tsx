@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { ShoppingBag, Menu, X } from "lucide-react";
+import { ShoppingBag, Menu, X, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { currentUser } from "@/lib/mockData";
@@ -45,6 +45,13 @@ export function Navbar() {
 
           {/* Theme Toggle */}
           <ThemeToggle />
+
+          {/* Chat with AI */}
+          <Link href="/chat">
+            <Button variant="ghost" size="icon" className="relative hover:bg-primary/10 hover:text-primary" data-testid="nav-chat">
+              <MessageCircle className="h-6 w-6" />
+            </Button>
+          </Link>
 
           <Button variant="ghost" size="icon" className="relative hover:bg-primary/10 hover:text-primary">
             <ShoppingBag className="h-6 w-6" />

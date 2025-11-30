@@ -295,3 +295,97 @@ export const insertHungryRekoShareSchema = createInsertSchema(hungryRekoShares).
 });
 export type InsertHungryRekoShare = z.infer<typeof insertHungryRekoShareSchema>;
 export type HungryRekoShare = typeof hungryRekoShares.$inferSelect;
+
+// ============================================
+// Virtual Influencers - AI-Powered Personas
+// ============================================
+
+// Influencer Type Enum
+export const influencerTypeEnum = pgEnum("influencer_type", [
+  "food_expert",      // Recommends restaurants for "I'm Hungry"
+  "product_curator",  // Creates and recommends GoatKits
+  "community_host"    // Engages with users, responds to comments
+]);
+
+// Virtual Influencers Table
+export const virtualInfluencers = pgTable("virtual_influencers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  handle: text("handle").notNull().unique(),
+  avatar: text("avatar"),
+  bio: text("bio").notNull(),
+  type: influencerTypeEnum("type").notNull(),
+  personality: text("personality").notNull(), // AI personality prompt
+  expertise: text("expertise").array().notNull().default(sql`ARRAY[]::text[]`), // Areas of expertise
+  locality: varchar("locality_id").references(() => hungryLocalities.id), // For food experts
+  isActive: boolean("is_active").notNull().default(true),
+  totalConversations: integer("total_conversations").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertVirtualInfluencerSchema = createInsertSchema(virtualInfluencers).omit({
+  id: true,
+  createdAt: true,
+  totalConversations: true,
+});
+export type InsertVirtualInfluencer = z.infer<typeof insertVirtualInfluencerSchema>;
+export type VirtualInfluencer = typeof virtualInfluencers.$inferSelect;
+
+// Conversations Table - Chat sessions between users and influencers
+export const conversations = pgTable("conversations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  influencerId: varchar("influencer_id").notNull().references(() => virtualInfluencers.id),
+  title: text("title"), // Auto-generated or user-set
+  context: text("context"), // JSON string with conversation context (current location, preferences, etc.)
+  messageCount: integer("message_count").notNull().default(0),
+  lastMessageAt: timestamp("last_message_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertConversationSchema = createInsertSchema(conversations).omit({
+  id: true,
+  createdAt: true,
+  messageCount: true,
+  lastMessageAt: true,
+});
+export type InsertConversation = z.infer<typeof insertConversationSchema>;
+export type Conversation = typeof conversations.$inferSelect;
+
+// Messages Table - Individual messages in conversations
+export const messages = pgTable("messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  conversationId: varchar("conversation_id").notNull().references(() => conversations.id, { onDelete: 'cascade' }),
+  role: text("role").notNull(), // 'user' | 'assistant'
+  content: text("content").notNull(),
+  metadata: text("metadata"), // JSON string for extra data (recommendations, actions, etc.)
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertMessageSchema = createInsertSchema(messages).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertMessage = z.infer<typeof insertMessageSchema>;
+export type Message = typeof messages.$inferSelect;
+
+// Influencer Content Table - Auto-generated or curated content
+export const influencerContent = pgTable("influencer_content", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  influencerId: varchar("influencer_id").notNull().references(() => virtualInfluencers.id),
+  type: text("type").notNull(), // 'post' | 'recommendation' | 'tip' | 'review'
+  content: text("content").notNull(),
+  linkedVenueId: varchar("linked_venue_id").references(() => hungryVenues.id),
+  linkedKitId: varchar("linked_kit_id").references(() => kits.id),
+  likes: integer("likes").notNull().default(0),
+  isPublished: boolean("is_published").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertInfluencerContentSchema = createInsertSchema(influencerContent).omit({
+  id: true,
+  createdAt: true,
+  likes: true,
+});
+export type InsertInfluencerContent = z.infer<typeof insertInfluencerContentSchema>;
+export type InfluencerContent = typeof influencerContent.$inferSelect;

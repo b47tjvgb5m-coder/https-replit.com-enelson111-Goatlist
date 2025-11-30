@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Kit, type InsertKit, type KitProduct, type InsertKitProduct, type GoatRank, type InsertGoatRank, type RankOption, type InsertRankOption, type UserVote, type InsertUserVote, type Post, type InsertPost, type RekoTransaction, type InsertRekoTransaction, type HungryLocality, type InsertHungryLocality, type HungryVenue, type InsertHungryVenue, type HungryPowerRank, type InsertHungryPowerRank, type HungryBallot, type InsertHungryBallot, type HungryRekoShare, type InsertHungryRekoShare, type HungryExternalCache, users, kits, kitProducts, goatRanks, rankOptions, userVotes, posts, rekoTransactions, hungryLocalities, hungryVenues, hungryPowerRanks, hungryBallots, hungryVenueScores, hungryRekoShares, hungryExternalCache } from "@shared/schema";
+import { type User, type InsertUser, type Kit, type InsertKit, type KitProduct, type InsertKitProduct, type GoatRank, type InsertGoatRank, type RankOption, type InsertRankOption, type UserVote, type InsertUserVote, type Post, type InsertPost, type RekoTransaction, type InsertRekoTransaction, type HungryLocality, type InsertHungryLocality, type HungryVenue, type InsertHungryVenue, type HungryPowerRank, type InsertHungryPowerRank, type HungryBallot, type InsertHungryBallot, type HungryRekoShare, type InsertHungryRekoShare, type HungryExternalCache, type VirtualInfluencer, type InsertVirtualInfluencer, type Conversation, type InsertConversation, type Message, type InsertMessage, type InfluencerContent, type InsertInfluencerContent, users, kits, kitProducts, goatRanks, rankOptions, userVotes, posts, rekoTransactions, hungryLocalities, hungryVenues, hungryPowerRanks, hungryBallots, hungryVenueScores, hungryRekoShares, hungryExternalCache, virtualInfluencers, conversations, messages, influencerContent } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
 
@@ -77,6 +77,26 @@ export interface IStorage {
   // Location-based operations
   findNearestLocality(lat: number, lng: number): Promise<HungryLocality | undefined>;
   getRecommendations(lat: number, lng: number, cuisine: string, priceTier?: string): Promise<any>;
+
+  // Virtual Influencer operations
+  getVirtualInfluencers(type?: string): Promise<VirtualInfluencer[]>;
+  getVirtualInfluencer(id: string): Promise<VirtualInfluencer | undefined>;
+  getVirtualInfluencerByHandle(handle: string): Promise<VirtualInfluencer | undefined>;
+  createVirtualInfluencer(influencer: InsertVirtualInfluencer): Promise<VirtualInfluencer>;
+  
+  // Conversation operations
+  getConversation(id: string): Promise<Conversation | undefined>;
+  getUserConversations(userId: string, limit?: number): Promise<any[]>;
+  createConversation(conversation: InsertConversation): Promise<Conversation>;
+  updateConversation(id: string, updates: Partial<Conversation>): Promise<void>;
+  
+  // Message operations
+  getMessages(conversationId: string, limit?: number): Promise<Message[]>;
+  createMessage(message: InsertMessage): Promise<Message>;
+  
+  // Influencer Content operations
+  getInfluencerContent(influencerId: string, limit?: number): Promise<InfluencerContent[]>;
+  createInfluencerContent(content: InsertInfluencerContent): Promise<InfluencerContent>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -719,6 +739,125 @@ export class DatabaseStorage implements IStorage {
       cuisine,
       priceTier,
     };
+  }
+
+  // Virtual Influencer operations
+  async getVirtualInfluencers(type?: string): Promise<VirtualInfluencer[]> {
+    if (type) {
+      return db.select().from(virtualInfluencers)
+        .where(and(
+          eq(virtualInfluencers.type, type as any),
+          eq(virtualInfluencers.isActive, true)
+        ))
+        .orderBy(desc(virtualInfluencers.totalConversations));
+    }
+    return db.select().from(virtualInfluencers)
+      .where(eq(virtualInfluencers.isActive, true))
+      .orderBy(desc(virtualInfluencers.totalConversations));
+  }
+
+  async getVirtualInfluencer(id: string): Promise<VirtualInfluencer | undefined> {
+    const [influencer] = await db.select().from(virtualInfluencers)
+      .where(eq(virtualInfluencers.id, id)).limit(1);
+    return influencer;
+  }
+
+  async getVirtualInfluencerByHandle(handle: string): Promise<VirtualInfluencer | undefined> {
+    const [influencer] = await db.select().from(virtualInfluencers)
+      .where(eq(virtualInfluencers.handle, handle)).limit(1);
+    return influencer;
+  }
+
+  async createVirtualInfluencer(influencer: InsertVirtualInfluencer): Promise<VirtualInfluencer> {
+    const [created] = await db.insert(virtualInfluencers).values(influencer).returning();
+    return created;
+  }
+
+  // Conversation operations
+  async getConversation(id: string): Promise<Conversation | undefined> {
+    const [conv] = await db.select().from(conversations)
+      .where(eq(conversations.id, id)).limit(1);
+    return conv;
+  }
+
+  async getUserConversations(userId: string, limit: number = 20): Promise<any[]> {
+    const results = await db.select({
+      id: conversations.id,
+      userId: conversations.userId,
+      influencerId: conversations.influencerId,
+      title: conversations.title,
+      context: conversations.context,
+      messageCount: conversations.messageCount,
+      lastMessageAt: conversations.lastMessageAt,
+      createdAt: conversations.createdAt,
+      influencer: {
+        id: virtualInfluencers.id,
+        name: virtualInfluencers.name,
+        handle: virtualInfluencers.handle,
+        avatar: virtualInfluencers.avatar,
+        type: virtualInfluencers.type,
+      }
+    })
+    .from(conversations)
+    .leftJoin(virtualInfluencers, eq(conversations.influencerId, virtualInfluencers.id))
+    .where(eq(conversations.userId, userId))
+    .orderBy(desc(conversations.lastMessageAt))
+    .limit(limit);
+    
+    return results;
+  }
+
+  async createConversation(conversation: InsertConversation): Promise<Conversation> {
+    const [created] = await db.insert(conversations).values(conversation).returning();
+    
+    // Increment influencer conversation count
+    await db.update(virtualInfluencers)
+      .set({ totalConversations: sql`${virtualInfluencers.totalConversations} + 1` })
+      .where(eq(virtualInfluencers.id, conversation.influencerId));
+    
+    return created;
+  }
+
+  async updateConversation(id: string, updates: Partial<Conversation>): Promise<void> {
+    await db.update(conversations).set(updates).where(eq(conversations.id, id));
+  }
+
+  // Message operations
+  async getMessages(conversationId: string, limit: number = 50): Promise<Message[]> {
+    return db.select().from(messages)
+      .where(eq(messages.conversationId, conversationId))
+      .orderBy(messages.createdAt)
+      .limit(limit);
+  }
+
+  async createMessage(message: InsertMessage): Promise<Message> {
+    const [created] = await db.insert(messages).values(message).returning();
+    
+    // Update conversation
+    await db.update(conversations)
+      .set({ 
+        messageCount: sql`${conversations.messageCount} + 1`,
+        lastMessageAt: new Date()
+      })
+      .where(eq(conversations.id, message.conversationId));
+    
+    return created;
+  }
+
+  // Influencer Content operations
+  async getInfluencerContent(influencerId: string, limit: number = 20): Promise<InfluencerContent[]> {
+    return db.select().from(influencerContent)
+      .where(and(
+        eq(influencerContent.influencerId, influencerId),
+        eq(influencerContent.isPublished, true)
+      ))
+      .orderBy(desc(influencerContent.createdAt))
+      .limit(limit);
+  }
+
+  async createInfluencerContent(content: InsertInfluencerContent): Promise<InfluencerContent> {
+    const [created] = await db.insert(influencerContent).values(content).returning();
+    return created;
   }
 }
 
