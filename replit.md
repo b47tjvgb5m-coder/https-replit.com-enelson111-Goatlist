@@ -97,3 +97,15 @@ Preferred communication style: Simple, everyday language.
 **WebSockets**: WS package for real-time features (likely for live streaming functionality mentioned in the whitepaper).
 
 **Data Export**: XLSX package for spreadsheet generation and data exports.
+
+## Upcoming Features
+
+### "I'm Hungry" - Location-Based Food Recommendations
+A crowdsourced food discovery feature where users can find the best places to eat based on:
+- **Geographic location** - Virtual creators/influencers recommend local spots (e.g., "Best seafood in Boston")
+- **Cuisine category** - Filter by food type (seafood, Italian, BBQ, etc.)
+- **Price range** - Budget-friendly to fine dining options
+- **Live PowerRanking (LPR)** - Dynamic leaderboard based on community votes using ranked-choice voting
+- **User flow**: Submit location + cuisine category → Get crowdsourced ranking from Goatlist community
+- **UI element**: "I'm Hungry" icon on homescreen for quick access
+- **Purpose**: Wherever you are, get trusted local food recommendations from the community
