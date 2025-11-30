@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { apiRequest } from "@/lib/queryClient";
 import { 
   MapPin, 
   Navigation, 
@@ -46,32 +47,72 @@ const priceTiers = [
   { id: "$$$$", label: "$$$$", description: "Fine dining" },
 ];
 
-// Mock data for initial demo
-const mockLocalities = [
-  { id: "1", name: "Boston, MA", slug: "boston-ma", lat: 42.3601, lng: -71.0589 },
-  { id: "2", name: "New York, NY", slug: "new-york-ny", lat: 40.7128, lng: -74.0060 },
-  { id: "3", name: "San Francisco, CA", slug: "san-francisco-ca", lat: 37.7749, lng: -122.4194 },
-  { id: "4", name: "Los Angeles, CA", slug: "los-angeles-ca", lat: 34.0522, lng: -118.2437 },
-  { id: "5", name: "Chicago, IL", slug: "chicago-il", lat: 41.8781, lng: -87.6298 },
-];
+interface Locality {
+  id: string;
+  name: string;
+  slug: string;
+  lat: number;
+  lng: number;
+}
 
-const mockVenues = [
-  { id: "v1", name: "Neptune Oyster", cuisine: "seafood", priceTier: "$$$", address: "63 Salem St, Boston", votes: 1247, rank: 1, image: "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=400" },
-  { id: "v2", name: "Legal Sea Foods", cuisine: "seafood", priceTier: "$$", address: "255 State St, Boston", votes: 982, rank: 2, image: "https://images.unsplash.com/photo-1579631542720-3a87824fff86?w=400" },
-  { id: "v3", name: "Row 34", cuisine: "seafood", priceTier: "$$$", address: "383 Congress St, Boston", votes: 856, rank: 3, image: "https://images.unsplash.com/photo-1551248429-40975aa4de74?w=400" },
-  { id: "v4", name: "Atlantic Fish Co", cuisine: "seafood", priceTier: "$$$", address: "761 Boylston St, Boston", votes: 743, rank: 4, image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=400" },
-  { id: "v5", name: "James Hook Lobster", cuisine: "seafood", priceTier: "$", address: "440 Atlantic Ave, Boston", votes: 621, rank: 5, image: "https://images.unsplash.com/photo-1553247407-23251ce81f59?w=400" },
-];
+interface Venue {
+  id: string;
+  name: string;
+  cuisine: string;
+  priceTier: string;
+  address: string;
+  image?: string;
+}
+
+interface LeaderboardEntry {
+  venueId: string;
+  points: number;
+  votes: number;
+  rank: number;
+  venue: Venue;
+}
+
+interface PowerRank {
+  id: string;
+  title: string;
+  cuisine: string;
+  totalBallots: number;
+  isLive: boolean;
+  leaderboard: LeaderboardEntry[];
+}
 
 export default function Hungry() {
   const [step, setStep] = useState<"location" | "cuisine" | "results">("location");
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [selectedLocality, setSelectedLocality] = useState<typeof mockLocalities[0] | null>(null);
+  const [selectedLocality, setSelectedLocality] = useState<Locality | null>(null);
   const [selectedCuisine, setSelectedCuisine] = useState<string | null>(null);
   const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Fetch localities from API
+  const { data: localities = [] } = useQuery<Locality[]>({
+    queryKey: ["/api/hungry/localities"],
+    queryFn: () => apiRequest("/api/hungry/localities"),
+  });
+
+  // Fetch power rankings for selected locality and cuisine
+  const { data: powerRanks = [], isLoading: powerRanksLoading } = useQuery<PowerRank[]>({
+    queryKey: ["/api/hungry/localities", selectedLocality?.id, "powerranks", selectedCuisine],
+    queryFn: () => apiRequest(`/api/hungry/localities/${selectedLocality!.id}/powerranks?cuisine=${selectedCuisine}`),
+    enabled: !!selectedLocality && !!selectedCuisine,
+  });
+
+  // Fetch leaderboard for the first power rank
+  const activePowerRank = powerRanks[0];
+  const { data: powerRankWithLeaderboard, isLoading: leaderboardLoading } = useQuery<PowerRank>({
+    queryKey: ["/api/hungry/powerranks", activePowerRank?.id],
+    queryFn: () => apiRequest(`/api/hungry/powerranks/${activePowerRank!.id}`),
+    enabled: !!activePowerRank,
+  });
+
+  const leaderboard = powerRankWithLeaderboard?.leaderboard || [];
 
   // Get user's geolocation
   const requestLocation = () => {
@@ -91,9 +132,11 @@ export default function Hungry() {
           lng: position.coords.longitude,
         });
         setLocationLoading(false);
-        // For demo, default to Boston
-        setSelectedLocality(mockLocalities[0]);
-        setStep("cuisine");
+        // Find nearest locality or default to first one
+        if (localities.length > 0) {
+          setSelectedLocality(localities[0]);
+          setStep("cuisine");
+        }
       },
       (error) => {
         setLocationError("Unable to get your location. Please select a city manually.");
@@ -103,7 +146,7 @@ export default function Hungry() {
     );
   };
 
-  const handleSelectLocality = (locality: typeof mockLocalities[0]) => {
+  const handleSelectLocality = (locality: Locality) => {
     setSelectedLocality(locality);
     setStep("cuisine");
   };
@@ -113,7 +156,7 @@ export default function Hungry() {
     setStep("results");
   };
 
-  const filteredLocalities = mockLocalities.filter(l => 
+  const filteredLocalities = localities.filter(l => 
     l.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -324,12 +367,12 @@ export default function Hungry() {
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-1">
                         <Users className="w-4 h-4 text-primary" />
-                        <span className="font-medium">4,892</span>
+                        <span className="font-medium">{powerRankWithLeaderboard?.totalBallots || 0}</span>
                         <span className="text-muted-foreground">votes</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <Clock className="w-4 h-4 text-blue-500" />
-                        <span className="text-muted-foreground">Updated 2m ago</span>
+                        <span className="text-muted-foreground">Updated live</span>
                       </div>
                     </div>
                     <Badge variant="outline" className="text-primary border-primary">
@@ -341,63 +384,77 @@ export default function Hungry() {
               </Card>
 
               {/* Leaderboard */}
-              <div className="space-y-3">
-                {mockVenues.map((venue, index) => (
-                  <motion.div
-                    key={venue.id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                  >
-                    <Card 
-                      className={`overflow-hidden ${index === 0 ? 'ring-2 ring-primary shadow-lg' : ''}`}
-                      data-testid={`venue-card-${venue.id}`}
+              {leaderboardLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                </div>
+              ) : leaderboard.length > 0 ? (
+                <div className="space-y-3">
+                  {leaderboard.map((entry, index) => (
+                    <motion.div
+                      key={entry.venueId}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: index * 0.1 }}
                     >
-                      <CardContent className="p-0">
-                        <div className="flex">
-                          {/* Rank Badge */}
-                          <div className={`w-16 flex-shrink-0 flex flex-col items-center justify-center ${
-                            index === 0 ? 'bg-gradient-to-br from-yellow-400 to-yellow-600' :
-                            index === 1 ? 'bg-gradient-to-br from-gray-300 to-gray-400' :
-                            index === 2 ? 'bg-gradient-to-br from-amber-600 to-amber-800' :
-                            'bg-secondary'
-                          }`}>
-                            {index < 3 ? (
-                              <Trophy className={`w-6 h-6 ${index === 0 ? 'text-white' : index === 1 ? 'text-white' : 'text-white'}`} />
-                            ) : (
-                              <span className="text-2xl font-bold text-muted-foreground">#{venue.rank}</span>
-                            )}
-                            {index < 3 && (
-                              <span className="text-xs font-bold text-white">#{venue.rank}</span>
-                            )}
-                          </div>
-
-                          {/* Venue Info */}
-                          <div className="flex-1 p-4">
-                            <div className="flex items-start justify-between">
-                              <div>
-                                <h3 className="font-heading font-bold text-lg">{venue.name}</h3>
-                                <p className="text-sm text-muted-foreground">{venue.address}</p>
-                                <div className="flex items-center gap-2 mt-2">
-                                  <Badge variant="secondary">{venue.priceTier}</Badge>
-                                  <span className="text-xs text-muted-foreground">
-                                    {venue.votes.toLocaleString()} votes
-                                  </span>
-                                </div>
-                              </div>
-                              {venue.image && (
-                                <div className="w-16 h-16 rounded-lg overflow-hidden bg-secondary">
-                                  <img src={venue.image} alt={venue.name} className="w-full h-full object-cover" />
-                                </div>
+                      <Card 
+                        className={`overflow-hidden ${index === 0 ? 'ring-2 ring-primary shadow-lg' : ''}`}
+                        data-testid={`venue-card-${entry.venueId}`}
+                      >
+                        <CardContent className="p-0">
+                          <div className="flex">
+                            {/* Rank Badge */}
+                            <div className={`w-16 flex-shrink-0 flex flex-col items-center justify-center ${
+                              index === 0 ? 'bg-gradient-to-br from-yellow-400 to-yellow-600' :
+                              index === 1 ? 'bg-gradient-to-br from-gray-300 to-gray-400' :
+                              index === 2 ? 'bg-gradient-to-br from-amber-600 to-amber-800' :
+                              'bg-secondary'
+                            }`}>
+                              {index < 3 ? (
+                                <Trophy className={`w-6 h-6 text-white`} />
+                              ) : (
+                                <span className="text-2xl font-bold text-muted-foreground">#{entry.rank}</span>
+                              )}
+                              {index < 3 && (
+                                <span className="text-xs font-bold text-white">#{entry.rank}</span>
                               )}
                             </div>
+
+                            {/* Venue Info */}
+                            <div className="flex-1 p-4">
+                              <div className="flex items-start justify-between">
+                                <div>
+                                  <h3 className="font-heading font-bold text-lg">{entry.venue?.name}</h3>
+                                  <p className="text-sm text-muted-foreground">{entry.venue?.address}</p>
+                                  <div className="flex items-center gap-2 mt-2">
+                                    <Badge variant="secondary">{entry.venue?.priceTier}</Badge>
+                                    <span className="text-xs text-muted-foreground">
+                                      {entry.votes?.toLocaleString()} votes • {entry.points} pts
+                                    </span>
+                                  </div>
+                                </div>
+                                {entry.venue?.image && (
+                                  <div className="w-16 h-16 rounded-lg overflow-hidden bg-secondary">
+                                    <img src={entry.venue.image} alt={entry.venue.name} className="w-full h-full object-cover" />
+                                  </div>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                ))}
-              </div>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <Utensils className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
+                  <h3 className="font-heading font-bold text-lg mb-2">No rankings yet</h3>
+                  <p className="text-muted-foreground">
+                    Be the first to vote for {cuisineCategories.find(c => c.id === selectedCuisine)?.name} in {selectedLocality?.name}!
+                  </p>
+                </div>
+              )}
 
               {/* Vote CTA */}
               <motion.div

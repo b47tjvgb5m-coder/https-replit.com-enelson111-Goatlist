@@ -394,6 +394,197 @@ export async function registerRoutes(
   });
 
   // ========================================
+  // OpenStreetMap Integration (Free Restaurant Discovery)
+  // ========================================
+
+  // Search restaurants near a location using OpenStreetMap Overpass API
+  app.get("/api/hungry/search/osm", async (req, res) => {
+    try {
+      const lat = parseFloat(req.query.lat as string);
+      const lng = parseFloat(req.query.lng as string);
+      const radius = parseInt(req.query.radius as string) || 2000; // meters, default 2km
+      const rawCuisine = req.query.cuisine as string;
+
+      if (isNaN(lat) || isNaN(lng)) {
+        return res.status(400).json({ error: "Valid lat and lng coordinates required" });
+      }
+
+      // Validate and whitelist cuisine categories to prevent injection
+      const validCuisines = ["seafood", "italian", "mexican", "chinese", "japanese", "thai", "indian", "american", "bbq", "sushi", "vegetarian"];
+      const cuisine = rawCuisine && validCuisines.includes(rawCuisine.toLowerCase()) ? rawCuisine.toLowerCase() : null;
+
+      // Build Overpass query to find restaurants
+      let query = `
+        [out:json][timeout:25];
+        (
+          node["amenity"="restaurant"](around:${radius},${lat},${lng});
+          way["amenity"="restaurant"](around:${radius},${lat},${lng});
+        );
+        out center;
+      `;
+
+      // If valid cuisine filter is provided, add cuisine tag
+      if (cuisine) {
+        const cuisineMapping: Record<string, string[]> = {
+          seafood: ["seafood", "fish", "fish_and_chips"],
+          italian: ["italian", "pizza", "pasta"],
+          mexican: ["mexican", "tex-mex", "burrito"],
+          chinese: ["chinese", "dim_sum", "cantonese"],
+          japanese: ["japanese", "ramen", "izakaya"],
+          thai: ["thai"],
+          indian: ["indian", "curry"],
+          american: ["american", "burger", "steak"],
+          bbq: ["bbq", "barbecue", "grill"],
+          sushi: ["sushi"],
+          vegetarian: ["vegetarian", "vegan", "salad"],
+        };
+
+        const cuisineTags = cuisineMapping[cuisine] || [cuisine];
+        const cuisineRegex = cuisineTags.join("|");
+        
+        query = `
+          [out:json][timeout:25];
+          (
+            node["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng});
+            way["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng});
+          );
+          out center;
+        `;
+      }
+
+      // Fetch from Overpass API
+      const response = await fetch("https://overpass-api.de/api/interpreter", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: "data=" + encodeURIComponent(query),
+      });
+
+      if (!response.ok) {
+        console.error("Overpass API error:", response.status, response.statusText);
+        return res.status(500).json({ error: "Failed to fetch from OpenStreetMap" });
+      }
+
+      const data = await response.json();
+
+      // Transform OSM data to our venue format
+      const restaurants = data.elements.map((el: any, index: number) => {
+        const tags = el.tags || {};
+        const elLat = el.lat || el.center?.lat;
+        const elLng = el.lon || el.center?.lon;
+
+        return {
+          osmId: el.id,
+          name: tags.name || "Unknown Restaurant",
+          cuisine: tags.cuisine || "restaurant",
+          address: [tags["addr:street"], tags["addr:housenumber"], tags["addr:city"]]
+            .filter(Boolean)
+            .join(" ") || `Near ${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+          lat: elLat,
+          lng: elLng,
+          phone: tags.phone || tags["contact:phone"],
+          website: tags.website || tags["contact:website"],
+          openingHours: tags.opening_hours,
+          distance: calculateDistance(lat, lng, elLat, elLng),
+        };
+      });
+
+      // Sort by distance
+      restaurants.sort((a: any, b: any) => a.distance - b.distance);
+
+      res.json({
+        count: restaurants.length,
+        source: "OpenStreetMap",
+        radius,
+        restaurants: restaurants.slice(0, 50), // Limit to 50 results
+      });
+    } catch (error: any) {
+      console.error("OSM search error:", error);
+      res.status(500).json({ error: "Failed to search restaurants", details: error.message });
+    }
+  });
+
+  // Helper function to calculate distance between two coordinates (Haversine formula)
+  function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+    const R = 6371e3; // Earth radius in meters
+    const φ1 = (lat1 * Math.PI) / 180;
+    const φ2 = (lat2 * Math.PI) / 180;
+    const Δφ = ((lat2 - lat1) * Math.PI) / 180;
+    const Δλ = ((lon2 - lon1) * Math.PI) / 180;
+
+    const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+      Math.cos(φ1) * Math.cos(φ2) *
+      Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    return Math.round(R * c); // Distance in meters
+  }
+
+  // Import OSM restaurants to database
+  app.post("/api/hungry/import/osm", async (req, res) => {
+    try {
+      const { localityId, osmRestaurants } = req.body;
+      
+      if (!localityId || !Array.isArray(osmRestaurants)) {
+        return res.status(400).json({ error: "localityId and osmRestaurants array required" });
+      }
+
+      const imported = [];
+      for (const restaurant of osmRestaurants) {
+        // Check if venue already exists by name and locality
+        const existing = await storage.getHungryVenues(localityId);
+        const alreadyExists = existing.some(v => 
+          v.name.toLowerCase() === restaurant.name.toLowerCase()
+        );
+
+        if (!alreadyExists) {
+          const venue = await storage.createHungryVenue({
+            localityId,
+            name: restaurant.name,
+            cuisine: mapOsmCuisine(restaurant.cuisine),
+            priceTier: "$$", // Default, OSM doesn't have price data
+            address: restaurant.address,
+            lat: restaurant.lat,
+            lng: restaurant.lng,
+            image: null,
+          });
+          imported.push(venue);
+        }
+      }
+
+      res.json({
+        imported: imported.length,
+        skipped: osmRestaurants.length - imported.length,
+        venues: imported,
+      });
+    } catch (error: any) {
+      console.error("OSM import error:", error);
+      res.status(500).json({ error: "Failed to import restaurants", details: error.message });
+    }
+  });
+
+  // Map OSM cuisine tags to our cuisine categories
+  function mapOsmCuisine(osmCuisine: string): "seafood" | "italian" | "mexican" | "chinese" | "japanese" | "thai" | "indian" | "american" | "bbq" | "sushi" | "vegetarian" | "other" {
+    if (!osmCuisine) return "other";
+    const cuisine = osmCuisine.toLowerCase();
+    
+    if (cuisine.includes("seafood") || cuisine.includes("fish")) return "seafood";
+    if (cuisine.includes("italian") || cuisine.includes("pizza") || cuisine.includes("pasta")) return "italian";
+    if (cuisine.includes("mexican") || cuisine.includes("tex-mex")) return "mexican";
+    if (cuisine.includes("chinese") || cuisine.includes("dim_sum")) return "chinese";
+    if (cuisine.includes("japanese") || cuisine.includes("ramen") || cuisine.includes("izakaya")) return "japanese";
+    if (cuisine.includes("sushi")) return "sushi";
+    if (cuisine.includes("thai")) return "thai";
+    if (cuisine.includes("indian") || cuisine.includes("curry")) return "indian";
+    if (cuisine.includes("american") || cuisine.includes("burger") || cuisine.includes("steak")) return "american";
+    if (cuisine.includes("bbq") || cuisine.includes("barbecue") || cuisine.includes("grill")) return "bbq";
+    if (cuisine.includes("vegetarian") || cuisine.includes("vegan")) return "vegetarian";
+    
+    return "other";
+  }
+
+  // ========================================
   // SEED ROUTE (Development Only)
   // ========================================
   if (process.env.NODE_ENV === "development") {
