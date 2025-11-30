@@ -1,36 +1,72 @@
 import { useState } from "react";
-import { GoatRankOption } from "@/lib/mockData";
-import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Trophy } from "lucide-react";
+import { useVoteOnRank } from "@/lib/hooks";
+
+interface GoatRankOption {
+  id: string;
+  text: string;
+  votes: number;
+  percentage: number;
+}
 
 interface GoatRankProps {
   title: string;
   options: GoatRankOption[];
+  rankId?: string;
 }
 
-export function GoatRank({ title, options }: GoatRankProps) {
+// Temporary hardcoded user ID - in real app this would come from auth context
+const CURRENT_USER_ID = "placeholder-user-id";
+
+export function GoatRank({ title, options, rankId }: GoatRankProps) {
   const [votedOptionId, setVotedOptionId] = useState<string | null>(null);
   const [currentOptions, setCurrentOptions] = useState(options);
+  const voteOnRank = useVoteOnRank();
 
-  const handleVote = (optionId: string) => {
+  const handleVote = async (optionId: string) => {
     if (votedOptionId) return; // Prevent double voting
 
     setVotedOptionId(optionId);
     
     // Optimistic update
-    setCurrentOptions(prev => prev.map(opt => {
-      if (opt.id === optionId) {
-        return { ...opt, votes: opt.votes + 1 }; 
+    setCurrentOptions(prev => {
+      const newOptions = prev.map(opt => {
+        if (opt.id === optionId) {
+          return { ...opt, votes: opt.votes + 1 }; 
+        }
+        return opt;
+      });
+      
+      // Recalculate percentages
+      const totalVotes = newOptions.reduce((sum, opt) => sum + opt.votes, 0);
+      return newOptions.map(opt => ({
+        ...opt,
+        percentage: totalVotes > 0 ? Math.round((opt.votes / totalVotes) * 100) : 0
+      }));
+    });
+
+    // Send vote to backend if rankId is provided
+    if (rankId) {
+      try {
+        await voteOnRank.mutateAsync({
+          rankId,
+          userId: CURRENT_USER_ID,
+          optionId
+        });
+      } catch (error) {
+        console.error("Failed to vote:", error);
+        // Revert optimistic update on error
+        setVotedOptionId(null);
+        setCurrentOptions(options);
       }
-      return opt;
-    }));
+    }
   };
 
   // Calculate max votes for scaling relative bars
-  const maxVotes = Math.max(...currentOptions.map(o => o.votes));
+  const maxVotes = Math.max(...currentOptions.map(o => o.votes), 1);
 
   return (
     <div className="w-full bg-card rounded-xl border border-border overflow-hidden">
@@ -45,7 +81,7 @@ export function GoatRank({ title, options }: GoatRankProps) {
       <div className="p-4 space-y-3">
         {currentOptions.map((option) => {
           const isSelected = votedOptionId === option.id;
-          const isLeader = option.votes === maxVotes;
+          const isLeader = option.votes === maxVotes && option.votes > 0;
           
           return (
             <motion.div 
@@ -55,6 +91,7 @@ export function GoatRank({ title, options }: GoatRankProps) {
             >
               <Button
                 variant="ghost"
+                data-testid={`option-${option.id}`}
                 className={cn(
                   "w-full h-auto p-0 hover:bg-transparent relative overflow-hidden flex flex-col items-stretch",
                   isSelected && "ring-2 ring-primary ring-offset-1"

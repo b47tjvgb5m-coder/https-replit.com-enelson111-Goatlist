@@ -268,5 +268,20 @@ export async function registerRoutes(
     }
   });
 
+  // ========================================
+  // SEED ROUTE (Development Only)
+  // ========================================
+  if (process.env.NODE_ENV === "development") {
+    app.post("/api/seed", async (req, res) => {
+      try {
+        const { seed } = await import("./seed");
+        await seed();
+        res.json({ message: "Database seeded successfully" });
+      } catch (error: any) {
+        res.status(500).json({ error: error.message });
+      }
+    });
+  }
+
   return httpServer;
 }

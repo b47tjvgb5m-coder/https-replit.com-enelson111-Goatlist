@@ -78,12 +78,66 @@ export class DatabaseStorage implements IStorage {
     return kit;
   }
 
-  async getKits(limit: number = 50, offset: number = 0): Promise<Kit[]> {
-    return db.select().from(kits).orderBy(desc(kits.createdAt)).limit(limit).offset(offset);
+  async getKits(limit: number = 50, offset: number = 0): Promise<any[]> {
+    // Join kits with users to get creator information
+    const results = await db
+      .select({
+        id: kits.id,
+        title: kits.title,
+        description: kits.description,
+        category: kits.category,
+        creatorId: kits.creatorId,
+        tags: kits.tags,
+        likes: kits.likes,
+        createdAt: kits.createdAt,
+        creator: {
+          id: users.id,
+          name: users.name,
+          handle: users.handle,
+          avatar: users.avatar,
+          bio: users.bio,
+          location: users.location,
+          rekoBalance: users.rekoBalance,
+          isCreator: users.isCreator,
+        }
+      })
+      .from(kits)
+      .leftJoin(users, eq(kits.creatorId, users.id))
+      .orderBy(desc(kits.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+    return results;
   }
 
-  async getKitsByCreator(creatorId: string): Promise<Kit[]> {
-    return db.select().from(kits).where(eq(kits.creatorId, creatorId)).orderBy(desc(kits.createdAt));
+  async getKitsByCreator(creatorId: string): Promise<any[]> {
+    const results = await db
+      .select({
+        id: kits.id,
+        title: kits.title,
+        description: kits.description,
+        category: kits.category,
+        creatorId: kits.creatorId,
+        tags: kits.tags,
+        likes: kits.likes,
+        createdAt: kits.createdAt,
+        creator: {
+          id: users.id,
+          name: users.name,
+          handle: users.handle,
+          avatar: users.avatar,
+          bio: users.bio,
+          location: users.location,
+          rekoBalance: users.rekoBalance,
+          isCreator: users.isCreator,
+        }
+      })
+      .from(kits)
+      .leftJoin(users, eq(kits.creatorId, users.id))
+      .where(eq(kits.creatorId, creatorId))
+      .orderBy(desc(kits.createdAt));
+
+    return results;
   }
 
   async createKit(kit: InsertKit): Promise<Kit> {
@@ -172,8 +226,40 @@ export class DatabaseStorage implements IStorage {
     return post;
   }
 
-  async getPosts(limit: number = 50, offset: number = 0): Promise<Post[]> {
-    return db.select().from(posts).orderBy(desc(posts.createdAt)).limit(limit).offset(offset);
+  async getPosts(limit: number = 50, offset: number = 0): Promise<any[]> {
+    // Join posts with users to get author information
+    const results = await db
+      .select({
+        id: posts.id,
+        userId: posts.userId,
+        content: posts.content,
+        image: posts.image,
+        type: posts.type,
+        linkedKitId: posts.linkedKitId,
+        linkedRankId: posts.linkedRankId,
+        likes: posts.likes,
+        comments: posts.comments,
+        createdAt: posts.createdAt,
+        author: {
+          id: users.id,
+          name: users.name,
+          handle: users.handle,
+          email: users.email,
+          avatar: users.avatar,
+          bio: users.bio,
+          location: users.location,
+          rekoBalance: users.rekoBalance,
+          isCreator: users.isCreator,
+          createdAt: users.createdAt,
+        }
+      })
+      .from(posts)
+      .leftJoin(users, eq(posts.userId, users.id))
+      .orderBy(desc(posts.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+    return results;
   }
 
   async createPost(post: InsertPost): Promise<Post> {

@@ -2,17 +2,19 @@ import { Navbar } from "@/components/Navbar";
 import { Hero } from "@/components/Hero";
 import { KitCard } from "@/components/KitCard";
 import { FeedCard } from "@/components/FeedCard";
-import { kits, feedItems } from "@/lib/mockData";
+import { useKits, useFeed } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Flame, Compass } from "lucide-react";
+import { ArrowRight, Flame, Compass, Loader2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function Home() {
+  const { data: kits, isLoading: kitsLoading } = useKits();
+  const { data: feed, isLoading: feedLoading } = useFeed();
+
   return (
     <div className="min-h-screen bg-background font-sans text-foreground selection:bg-primary/20">
       <Navbar />
       <main>
-        {/* Only show Hero on 'Discover' tab or at top */}
         <Hero />
         
         <div className="container mx-auto px-4 py-8">
@@ -32,15 +34,28 @@ export default function Home() {
               <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-8">
                 {/* Main Feed Column */}
                 <div className="max-w-2xl w-full mx-auto">
-                  {feedItems.map(item => (
-                    <FeedCard key={item.id} item={item} />
-                  ))}
-                  
-                  <div className="text-center py-8 text-muted-foreground text-sm">
-                    You've reached the end of the list!
-                    <br/>
-                    <Button variant="link" className="text-primary">Refresh for more</Button>
-                  </div>
+                  {feedLoading ? (
+                    <div className="flex items-center justify-center py-12">
+                      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                    </div>
+                  ) : feed && feed.length > 0 ? (
+                    <>
+                      {feed.map((item: any) => (
+                        <FeedCard key={item.id} item={item} />
+                      ))}
+                      
+                      <div className="text-center py-8 text-muted-foreground text-sm">
+                        You've reached the end of the list!
+                        <br/>
+                        <Button variant="link" className="text-primary">Refresh for more</Button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <p className="mb-4">No posts yet. Be the first to share!</p>
+                      <Button>Create a Post</Button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Sidebar (Desktop Only) */}
@@ -87,11 +102,22 @@ export default function Home() {
                 </Button>
               </div>
               
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                {kits.map(kit => (
-                  <KitCard key={kit.id} kit={kit} />
-                ))}
-              </div>
+              {kitsLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                </div>
+              ) : kits && kits.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {kits.map((kit: any) => (
+                    <KitCard key={kit.id} kit={kit} />
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12 text-muted-foreground">
+                  <p className="mb-4">No kits yet. Create the first one!</p>
+                  <Button>Create a Kit</Button>
+                </div>
+              )}
             </TabsContent>
           </Tabs>
         </div>
