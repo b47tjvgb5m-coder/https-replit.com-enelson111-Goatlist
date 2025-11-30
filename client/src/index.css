@@ -51,80 +51,80 @@
 }
 
 /* 
-  Theme: Modern Hypebeast / Clean Tech 
+  Theme: Orange/White/Black - "Power to the People"
   Base: White/Black
-  Primary: Electric Violet / Blurple
-  Vibe: High contrast, clean lines, slight brutalism
+  Primary: Orange
+  Vibe: Bold, energetic, community-focused
 */
 
 :root {
   /* White Background */
   --background: 0 0% 100%; 
   /* Deep Black Text */
-  --foreground: 240 10% 3.9%;
+  --foreground: 0 0% 0%;
 
   /* Off-white cards */
   --card: 0 0% 100%;
-  --card-foreground: 240 10% 3.9%;
+  --card-foreground: 0 0% 0%;
  
   --popover: 0 0% 100%;
-  --popover-foreground: 240 10% 3.9%;
+  --popover-foreground: 0 0% 0%;
 
-  /* Electric Violet / Blurple for primary actions (REKO token color) */
-  --primary: 260 80% 60%;
-  --primary-foreground: 0 0% 98%;
+  /* Orange Primary - Energetic & Bold */
+  --primary: 25 95% 53%; /* #FA7E1E approx */
+  --primary-foreground: 0 0% 100%;
 
   /* Light gray for secondary UI elements */
-  --secondary: 240 4.8% 95.9%;
-  --secondary-foreground: 240 5.9% 10%;
+  --secondary: 0 0% 96%;
+  --secondary-foreground: 0 0% 10%;
 
   /* Muted text */
-  --muted: 240 4.8% 95.9%;
-  --muted-foreground: 240 3.8% 46.1%;
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 45%;
 
   /* Subtle accents */
-  --accent: 240 4.8% 95.9%;
-  --accent-foreground: 240 5.9% 10%;
+  --accent: 25 95% 95%;
+  --accent-foreground: 25 95% 40%;
 
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 0 0% 98%;
 
-  --border: 240 5.9% 90%;
-  --input: 240 5.9% 90%;
-  --ring: 260 80% 60%;
+  --border: 0 0% 90%;
+  --input: 0 0% 90%;
+  --ring: 25 95% 53%;
 
   --radius: 0.5rem;
 }
 
 .dark {
-  /* Dark Mode - Deep Charcoal/Black */
-  --background: 240 10% 3.9%;
+  /* Dark Mode - Deep Black/Charcoal */
+  --background: 0 0% 5%;
   --foreground: 0 0% 98%;
 
-  --card: 240 10% 3.9%;
+  --card: 0 0% 8%;
   --card-foreground: 0 0% 98%;
 
-  --popover: 240 10% 3.9%;
+  --popover: 0 0% 8%;
   --popover-foreground: 0 0% 98%;
 
-  --primary: 260 80% 60%;
-  --primary-foreground: 0 0% 98%;
+  --primary: 25 95% 53%;
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 240 3.7% 15.9%;
+  --secondary: 0 0% 15%;
   --secondary-foreground: 0 0% 98%;
 
-  --muted: 240 3.7% 15.9%;
-  --muted-foreground: 240 5% 64.9%;
+  --muted: 0 0% 15%;
+  --muted-foreground: 0 0% 65%;
 
-  --accent: 240 3.7% 15.9%;
-  --accent-foreground: 0 0% 98%;
+  --accent: 25 95% 20%;
+  --accent-foreground: 25 95% 80%;
 
   --destructive: 0 62.8% 30.6%;
   --destructive-foreground: 0 0% 98%;
 
-  --border: 240 3.7% 15.9%;
-  --input: 240 3.7% 15.9%;
-  --ring: 260 80% 60%;
+  --border: 0 0% 20%;
+  --input: 0 0% 20%;
+  --ring: 25 95% 53%;
 }
 
 @layer base {
@@ -145,7 +145,7 @@
   }
   
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-violet-600 to-indigo-600;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-orange-500 to-red-500;
   }
 
   .card-hover {
