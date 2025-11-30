@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Navbar } from "../components/Navbar";
 import { BottomNav } from "../components/BottomNav";
 import { RekoShareDialog } from "../components/RekoShareDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { 
   MapPin, 
   Navigation, 
@@ -24,8 +25,18 @@ import {
   ExternalLink,
   RefreshCw,
   MapPinOff,
-  Globe
+  Globe,
+  Search,
+  ChevronRight
 } from "lucide-react";
+
+interface Locality {
+  id: string;
+  name: string;
+  slug: string;
+  lat: number;
+  lng: number;
+}
 
 const cuisineCategories = [
   { id: "seafood", name: "Seafood", icon: "🦞", color: "bg-blue-500" },
@@ -120,6 +131,14 @@ export default function Hungry() {
   const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [selectedVenueForShare, setSelectedVenueForShare] = useState<Venue | null>(null);
+  const [showCityPicker, setShowCityPicker] = useState(false);
+  const [citySearchQuery, setCitySearchQuery] = useState("");
+  const [selectedLocality, setSelectedLocality] = useState<Locality | null>(null);
+
+  // Fetch localities for manual selection
+  const { data: localities = [] } = useQuery<Locality[]>({
+    queryKey: ["/api/hungry/localities"],
+  });
 
   // Recommendations mutation
   const recommendationsMutation = useMutation({
@@ -168,18 +187,27 @@ export default function Hungry() {
           lng: position.coords.longitude,
         });
         setLocationStatus('success');
+        setShowCityPicker(false);
+        setSelectedLocality(null);
       },
       (error) => {
         console.error("Geolocation error:", error);
         setLocationStatus('error');
         setLocationError(
           error.code === 1 
-            ? "Location access denied. Please enable location in your browser settings."
-            : "Unable to get your location. Please try again."
+            ? "Location access denied. Select a city below instead."
+            : "Unable to get your location. Select a city below."
         );
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
     );
+  };
+
+  const handleSelectLocality = (locality: Locality) => {
+    setSelectedLocality(locality);
+    setUserLocation({ lat: locality.lat, lng: locality.lng });
+    setLocationStatus('success');
+    setShowCityPicker(false);
   };
 
   const handleOpenShare = (venue: Venue) => {
@@ -187,10 +215,14 @@ export default function Hungry() {
     setShareDialogOpen(true);
   };
 
+  const filteredLocalities = localities.filter(l => 
+    l.name.toLowerCase().includes(citySearchQuery.toLowerCase())
+  );
+
   const results = recommendationsMutation.data?.results || [];
   const isLoading = recommendationsMutation.isPending;
   const dataSource = recommendationsMutation.data?.source;
-  const locality = recommendationsMutation.data?.locality || '';
+  const locality = recommendationsMutation.data?.locality || (selectedLocality?.name || '');
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
@@ -231,20 +263,22 @@ export default function Hungry() {
                         <Navigation className="w-4 h-4 text-green-600" />
                       </div>
                       <div>
-                        <span className="text-sm font-medium">Location active</span>
+                        <span className="text-sm font-medium">
+                          {selectedLocality ? selectedLocality.name : 'Location active'}
+                        </span>
                         <p className="text-xs text-muted-foreground">
-                          {userLocation?.lat.toFixed(4)}, {userLocation?.lng.toFixed(4)}
+                          {selectedLocality ? 'Manual selection' : `${userLocation?.lat.toFixed(4)}, ${userLocation?.lng.toFixed(4)}`}
                         </p>
                       </div>
                     </>
                   )}
-                  {locationStatus === 'error' && (
+                  {locationStatus === 'error' && !showCityPicker && (
                     <>
-                      <div className="w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                        <MapPinOff className="w-4 h-4 text-red-600" />
+                      <div className="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+                        <MapPinOff className="w-4 h-4 text-amber-600" />
                       </div>
                       <div>
-                        <span className="text-sm font-medium text-red-600">Location unavailable</span>
+                        <span className="text-sm font-medium text-amber-600">Select a city</span>
                         <p className="text-xs text-muted-foreground">{locationError}</p>
                       </div>
                     </>
@@ -258,18 +292,72 @@ export default function Hungry() {
                     </>
                   )}
                 </div>
-                {(locationStatus === 'error' || locationStatus === 'idle') && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={requestLocation}
-                    data-testid="button-retry-location"
-                  >
-                    <RefreshCw className="w-4 h-4 mr-1" />
-                    Retry
-                  </Button>
-                )}
+                <div className="flex gap-2">
+                  {locationStatus === 'success' && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setShowCityPicker(true);
+                        setLocationStatus('error');
+                      }}
+                      data-testid="button-change-location"
+                    >
+                      Change
+                    </Button>
+                  )}
+                  {(locationStatus === 'error' || locationStatus === 'idle') && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={requestLocation}
+                      data-testid="button-retry-location"
+                    >
+                      <Navigation className="w-4 h-4 mr-1" />
+                      Use GPS
+                    </Button>
+                  )}
+                </div>
               </div>
+
+              {/* City Picker (shown when geolocation fails or user wants to change) */}
+              {(locationStatus === 'error' || showCityPicker) && (
+                <div className="mt-4 pt-4 border-t">
+                  <div className="relative mb-3">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search cities..."
+                      value={citySearchQuery}
+                      onChange={(e) => setCitySearchQuery(e.target.value)}
+                      className="pl-10"
+                      data-testid="input-city-search"
+                    />
+                  </div>
+                  <div className="space-y-1 max-h-48 overflow-y-auto">
+                    {filteredLocalities.map((loc) => (
+                      <button
+                        key={loc.id}
+                        onClick={() => handleSelectLocality(loc)}
+                        className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-secondary/50 transition-colors text-left"
+                        data-testid={`button-locality-${loc.slug}`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                            <MapPin className="w-4 h-4 text-primary" />
+                          </div>
+                          <span className="text-sm font-medium">{loc.name}</span>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                      </button>
+                    ))}
+                    {filteredLocalities.length === 0 && (
+                      <p className="text-sm text-muted-foreground text-center py-4">
+                        No cities found. Try a different search.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 

@@ -322,7 +322,7 @@ export async function registerRoutes(
       }
       
       // Fall back to OpenStreetMap data
-      const radius = 5000; // 5km radius
+      const radius = 8047; // 5 miles radius
       const geohash = `${Math.round(lat * 10)}_${Math.round(lng * 10)}`; // Simple geohash
       
       // Check cache first
