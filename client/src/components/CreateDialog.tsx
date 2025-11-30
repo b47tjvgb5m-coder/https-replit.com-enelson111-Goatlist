@@ -5,12 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Trophy, ShoppingBag, Image as ImageIcon, X, Sparkles } from "lucide-react";
+import { Plus, Trophy, ShoppingBag, Image as ImageIcon, X, Sparkles, Link as LinkIcon, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import studioBg from "@assets/generated_images/abstract_creative_background_for_creator_studio.png";
 import { useToast } from "@/hooks/use-toast";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export function CreateDialog() {
   const [open, setOpen] = useState(false);
@@ -20,6 +21,7 @@ export function CreateDialog() {
 
   // Form states
   const [rankOptions, setRankOptions] = useState(['', '']);
+  const [kitItems, setKitItems] = useState<{name: string, link: string}[]>([{name: '', link: ''}]);
 
   const handleSelect = (selectedType: 'rank' | 'kit' | 'post') => {
     setType(selectedType);
@@ -32,12 +34,27 @@ export function CreateDialog() {
     }
   };
 
+  const addKitItem = () => {
+    if (kitItems.length < 10) {
+      setKitItems([...kitItems, {name: '', link: ''}]);
+    }
+  };
+
+  const removeKitItem = (index: number) => {
+    if (kitItems.length > 1) {
+      const newItems = [...kitItems];
+      newItems.splice(index, 1);
+      setKitItems(newItems);
+    }
+  };
+
   const handleSubmit = () => {
     setOpen(false);
     // Reset states after close animation
     setTimeout(() => {
       setStep('select');
       setRankOptions(['', '']);
+      setKitItems([{name: '', link: ''}]);
     }, 300);
 
     // Show earning toast
@@ -58,7 +75,7 @@ export function CreateDialog() {
           <Plus className="w-4 h-4" /> Create
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden gap-0 bg-background border-border">
+      <DialogContent className="sm:max-w-[800px] p-0 overflow-hidden gap-0 bg-background border-border">
         
         {/* Header / Banner */}
         <div className="relative h-32 w-full overflow-hidden">
@@ -72,7 +89,7 @@ export function CreateDialog() {
            </div>
         </div>
 
-        <div className="p-6">
+        <div className="p-6 max-h-[80vh] overflow-y-auto">
           <AnimatePresence mode="wait">
             {step === 'select' ? (
               <motion.div 
@@ -163,16 +180,103 @@ export function CreateDialog() {
 
                 {type === 'kit' && (
                   <div className="space-y-4">
-                    <div className="space-y-2">
-                      <Label>Kit Name</Label>
-                      <Input placeholder="e.g. Summer Essentials" />
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                        <Label>Kit Name</Label>
+                        <Input placeholder="e.g. Golf Kit by Jordan Spieth" />
+                        </div>
+                        <div className="space-y-2">
+                        <Label>Category</Label>
+                        <Input placeholder="e.g. Sports & Outdoors" />
+                        </div>
                     </div>
                     <div className="space-y-2">
                       <Label>Description</Label>
                       <Textarea placeholder="What makes this collection special?" />
                     </div>
-                    <div className="p-4 bg-secondary/30 rounded-lg border border-border border-dashed text-center">
-                      <p className="text-sm text-muted-foreground">Product selection would go here...</p>
+
+                    <div className="border rounded-lg overflow-hidden">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-[40%]">Item Name</TableHead>
+                                    <TableHead>Product Link (Amazon/E-comm)</TableHead>
+                                    <TableHead className="w-[50px]"></TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {kitItems.map((item, idx) => (
+                                    <TableRow key={idx}>
+                                        <TableCell>
+                                            <Input 
+                                                placeholder="e.g. Titleist Pro V1" 
+                                                value={item.name}
+                                                onChange={(e) => {
+                                                    const newItems = [...kitItems];
+                                                    newItems[idx].name = e.target.value;
+                                                    setKitItems(newItems);
+                                                }}
+                                                className="border-none shadow-none focus-visible:ring-0 px-0"
+                                            />
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="relative">
+                                                <LinkIcon className="w-3 h-3 absolute left-0 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                                                <Input 
+                                                    placeholder="https://..." 
+                                                    value={item.link}
+                                                    onChange={(e) => {
+                                                        const newItems = [...kitItems];
+                                                        newItems[idx].link = e.target.value;
+                                                        setKitItems(newItems);
+                                                    }}
+                                                    className="border-none shadow-none focus-visible:ring-0 pl-5"
+                                                />
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Button 
+                                                variant="ghost" 
+                                                size="icon" 
+                                                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                                onClick={() => removeKitItem(idx)}
+                                                disabled={kitItems.length === 1}
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                        
+                        <div className="p-2 border-t bg-secondary/10 flex justify-between items-center">
+                             <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                onClick={addKitItem} 
+                                disabled={kitItems.length >= 10}
+                                className="text-primary hover:text-primary/80"
+                            >
+                                <Plus className="w-4 h-4 mr-2" /> Add Item ({kitItems.length}/10)
+                            </Button>
+                            <span className="text-xs text-muted-foreground">
+                                {kitItems.length >= 10 && "Max items reached"}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-800 rounded-lg p-3 text-sm text-blue-800 dark:text-blue-200 flex gap-3 items-start">
+                        <div className="bg-blue-100 dark:bg-blue-800 p-1 rounded-full mt-0.5">
+                            <Sparkles className="w-3 h-3" />
+                        </div>
+                        <div>
+                            <p className="font-bold mb-1">Creator Incentives Active</p>
+                            <ul className="list-disc list-inside space-y-0.5 text-xs opacity-90">
+                                <li>Users earn <span className="font-bold">2x REKO</span> when purchasing the full kit.</li>
+                                <li>You receive <span className="font-bold">100% affiliate fee</span> on all sales.</li>
+                            </ul>
+                        </div>
                     </div>
                   </div>
                 )}
