@@ -3,6 +3,14 @@ import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
 
 export interface IStorage {
+  // Search operations
+  search(query: string): Promise<{
+    kits: any[];
+    users: any[];
+    ranks: any[];
+    venues: any[];
+  }>;
+
   // User operations
   getUser(id: string): Promise<User | undefined>;
   getUserByHandle(handle: string): Promise<User | undefined>;
@@ -314,16 +322,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getHungryVenues(localityId: string, cuisine?: string, priceTier?: string): Promise<HungryVenue[]> {
-    let query = db.select().from(hungryVenues).where(eq(hungryVenues.localityId, localityId));
+    const conditions = [eq(hungryVenues.localityId, localityId)];
     
     if (cuisine) {
-      query = query.where(eq(hungryVenues.cuisine, cuisine as any));
+      conditions.push(eq(hungryVenues.cuisine, cuisine as any));
     }
     if (priceTier) {
-      query = query.where(eq(hungryVenues.priceTier, priceTier as any));
+      conditions.push(eq(hungryVenues.priceTier, priceTier as any));
     }
     
-    return query.orderBy(desc(hungryVenues.avgRating));
+    return db.select().from(hungryVenues)
+      .where(and(...conditions))
+      .orderBy(desc(hungryVenues.avgRating));
   }
 
   async createHungryVenue(venue: InsertHungryVenue): Promise<HungryVenue> {
@@ -426,6 +436,75 @@ export class DatabaseStorage implements IStorage {
       ...s,
       rank: index + 1
     }));
+  }
+
+  // Search across all content types
+  async search(query: string): Promise<{
+    kits: any[];
+    users: any[];
+    ranks: any[];
+    venues: any[];
+  }> {
+    const searchTerm = `%${query.toLowerCase()}%`;
+    
+    // Search kits by title, description
+    const kitResults = await db
+      .select({
+        id: kits.id,
+        title: kits.title,
+        description: kits.description,
+        category: kits.category,
+        type: sql<string>`'kit'`
+      })
+      .from(kits)
+      .where(sql`LOWER(${kits.title}) LIKE ${searchTerm} OR LOWER(${kits.description}) LIKE ${searchTerm}`)
+      .limit(5);
+    
+    // Search users/creators by name, handle
+    const userResults = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        handle: users.handle,
+        avatar: users.avatar,
+        isCreator: users.isCreator,
+        type: sql<string>`'user'`
+      })
+      .from(users)
+      .where(sql`LOWER(${users.name}) LIKE ${searchTerm} OR LOWER(${users.handle}) LIKE ${searchTerm}`)
+      .limit(5);
+    
+    // Search goat ranks by title
+    const rankResults = await db
+      .select({
+        id: goatRanks.id,
+        title: goatRanks.title,
+        description: goatRanks.description,
+        type: sql<string>`'rank'`
+      })
+      .from(goatRanks)
+      .where(sql`LOWER(${goatRanks.title}) LIKE ${searchTerm} OR LOWER(${goatRanks.description}) LIKE ${searchTerm}`)
+      .limit(5);
+    
+    // Search hungry venues by name, cuisine
+    const venueResults = await db
+      .select({
+        id: hungryVenues.id,
+        name: hungryVenues.name,
+        cuisine: hungryVenues.cuisine,
+        address: hungryVenues.address,
+        type: sql<string>`'venue'`
+      })
+      .from(hungryVenues)
+      .where(sql`LOWER(${hungryVenues.name}) LIKE ${searchTerm} OR LOWER(${hungryVenues.cuisine}) LIKE ${searchTerm}`)
+      .limit(5);
+    
+    return {
+      kits: kitResults,
+      users: userResults,
+      ranks: rankResults,
+      venues: venueResults,
+    };
   }
 }
 

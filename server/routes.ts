@@ -10,6 +10,27 @@ export async function registerRoutes(
 ): Promise<Server> {
   
   // ========================================
+  // SEARCH ROUTES
+  // ========================================
+  
+  // Global search across all content types
+  app.get("/api/search", async (req, res) => {
+    try {
+      const query = req.query.q as string;
+      
+      if (!query || query.length < 2) {
+        return res.json({ kits: [], users: [], ranks: [], venues: [] });
+      }
+      
+      const results = await storage.search(query);
+      res.json(results);
+    } catch (error: any) {
+      console.error("Search error:", error);
+      res.status(500).json({ error: "Search failed", details: error.message });
+    }
+  });
+
+  // ========================================
   // KITS ROUTES
   // ========================================
   

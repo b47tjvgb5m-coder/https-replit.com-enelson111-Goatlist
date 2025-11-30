@@ -1,14 +1,14 @@
 import { Link } from "wouter";
-import { Search, ShoppingBag, Menu, X, Wallet } from "lucide-react";
+import { ShoppingBag, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { currentUser } from "@/lib/mockData";
 import goatLogo from "@assets/official_logo.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Input } from "@/components/ui/input";
 import { CreateDialog } from "./CreateDialog";
 import { ThemeToggle } from "./ThemeToggle";
+import { SearchBar } from "./SearchBar";
 
 export function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -27,13 +27,7 @@ export function Navbar() {
         </Link>
 
         {/* Search Bar - Desktop */}
-        <div className="hidden md:flex flex-1 max-w-md relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <Input 
-            placeholder="Search creators, products, kits..." 
-            className="pl-10 bg-gray-100 border-none focus-visible:ring-2 focus-visible:ring-primary h-11 rounded-lg"
-          />
-        </div>
+        <SearchBar className="hidden md:block flex-1 max-w-md" />
 
         {/* Actions */}
         <div className="flex items-center gap-2 sm:gap-4">
@@ -77,13 +71,7 @@ export function Navbar() {
       {isMenuOpen && (
         <div className="md:hidden p-4 border-t-2 border-border bg-background animate-in slide-in-from-top-5 absolute w-full shadow-xl z-50">
           <div className="flex flex-col gap-4">
-             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder="Search..." 
-                className="pl-10 bg-muted h-11"
-              />
-            </div>
+            <SearchBar />
             <div className="flex items-center justify-between p-4 bg-foreground text-background rounded-lg">
                <div className="flex items-center gap-2">
                   <img src={rekoIcon} alt="REKO" className="w-6 h-6" />
