@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { apiRequest } from "@/lib/queryClient";
 import { 
   MapPin, 
   Navigation, 
@@ -92,30 +91,27 @@ export default function Hungry() {
   const [searchQuery, setSearchQuery] = useState("");
 
   // Fetch localities from API
-  const { data: localities = [] } = useQuery<Locality[]>({
+  const { data: localities = [], isLoading: localitiesLoading } = useQuery<Locality[]>({
     queryKey: ["/api/hungry/localities"],
-    queryFn: () => apiRequest("/api/hungry/localities"),
   });
 
   // Fetch power rankings for selected locality and cuisine
   const { data: powerRanks = [], isLoading: powerRanksLoading } = useQuery<PowerRank[]>({
-    queryKey: ["/api/hungry/localities", selectedLocality?.id, "powerranks", selectedCuisine],
-    queryFn: () => apiRequest(`/api/hungry/localities/${selectedLocality!.id}/powerranks?cuisine=${selectedCuisine}`),
+    queryKey: [`/api/hungry/localities/${selectedLocality?.id}/powerranks?cuisine=${selectedCuisine}`],
     enabled: !!selectedLocality && !!selectedCuisine,
   });
 
   // Fetch leaderboard for the first power rank
   const activePowerRank = powerRanks[0];
   const { data: powerRankWithLeaderboard, isLoading: leaderboardLoading } = useQuery<PowerRank>({
-    queryKey: ["/api/hungry/powerranks", activePowerRank?.id],
-    queryFn: () => apiRequest(`/api/hungry/powerranks/${activePowerRank!.id}`),
+    queryKey: [`/api/hungry/powerranks/${activePowerRank?.id}`],
     enabled: !!activePowerRank,
   });
 
   const leaderboard = powerRankWithLeaderboard?.leaderboard || [];
 
   // Get user's geolocation
-  const requestLocation = () => {
+  const requestLocation = async () => {
     setLocationLoading(true);
     setLocationError(null);
 
@@ -125,25 +121,58 @@ export default function Hungry() {
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setUserLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
-        setLocationLoading(false);
-        // Find nearest locality or default to first one
-        if (localities.length > 0) {
-          setSelectedLocality(localities[0]);
-          setStep("cuisine");
-        }
-      },
-      (error) => {
-        setLocationError("Unable to get your location. Please select a city manually.");
-        setLocationLoading(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
-    );
+    try {
+      // First fetch localities if not already loaded
+      let availableLocalities = localities;
+      if (availableLocalities.length === 0) {
+        const response = await fetch("/api/hungry/localities");
+        availableLocalities = await response.json();
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          });
+          setLocationLoading(false);
+          
+          // Find nearest locality based on distance
+          if (availableLocalities.length > 0) {
+            const userLat = position.coords.latitude;
+            const userLng = position.coords.longitude;
+            
+            let nearestLocality = availableLocalities[0];
+            let minDistance = Infinity;
+            
+            for (const loc of availableLocalities) {
+              const distance = Math.sqrt(
+                Math.pow(loc.lat - userLat, 2) + Math.pow(loc.lng - userLng, 2)
+              );
+              if (distance < minDistance) {
+                minDistance = distance;
+                nearestLocality = loc;
+              }
+            }
+            
+            setSelectedLocality(nearestLocality);
+            setStep("cuisine");
+          } else {
+            setLocationError("No cities available. Please try again.");
+          }
+        },
+        (error) => {
+          console.error("Geolocation error:", error);
+          setLocationError("Unable to get your location. Please select a city manually.");
+          setLocationLoading(false);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
+      );
+    } catch (error) {
+      console.error("Error fetching localities:", error);
+      setLocationError("Failed to load cities. Please try again.");
+      setLocationLoading(false);
+    }
   };
 
   const handleSelectLocality = (locality: Locality) => {
