@@ -606,6 +606,105 @@ export async function registerRoutes(
   }
 
   // ========================================
+  // REKO SHARES ROUTES
+  // ========================================
+
+  // Create a reko share (user recommendation)
+  app.post("/api/reko-shares", async (req, res) => {
+    try {
+      const { userId, venueId, comment, rating } = req.body;
+      
+      if (!userId || !venueId || !comment || !rating) {
+        return res.status(400).json({ error: "userId, venueId, comment, and rating required" });
+      }
+
+      // Validate comment length (100 char max)
+      if (comment.length > 100) {
+        return res.status(400).json({ error: "Comment must be 100 characters or less" });
+      }
+
+      // Validate rating (1-5)
+      if (rating < 1 || rating > 5) {
+        return res.status(400).json({ error: "Rating must be between 1 and 5" });
+      }
+
+      // Create the share
+      const share = await storage.createRekoShare({
+        userId,
+        venueId,
+        comment: comment.trim(),
+        rating,
+      });
+
+      // Award REKO tokens for sharing
+      await storage.createRekoTransaction({
+        userId,
+        amount: 25,
+        type: "earn",
+        description: "Shared restaurant recommendation",
+      });
+
+      // Update user's REKO balance
+      await storage.updateUserReko(userId, 25);
+
+      res.status(201).json(share);
+    } catch (error: any) {
+      console.error("Create reko share error:", error);
+      res.status(500).json({ error: "Failed to create share", details: error.message });
+    }
+  });
+
+  // Get shares for a specific venue
+  app.get("/api/reko-shares/venue/:venueId", async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 20;
+      const shares = await storage.getRekoSharesByVenue(req.params.venueId, limit);
+      res.json(shares);
+    } catch (error: any) {
+      console.error("Get venue shares error:", error);
+      res.status(500).json({ error: "Failed to get shares" });
+    }
+  });
+
+  // Get shares by a specific user
+  app.get("/api/reko-shares/user/:userId", async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 20;
+      const shares = await storage.getRekoSharesByUser(req.params.userId, limit);
+      res.json(shares);
+    } catch (error: any) {
+      console.error("Get user shares error:", error);
+      res.status(500).json({ error: "Failed to get shares" });
+    }
+  });
+
+  // Get recent shares (feed)
+  app.get("/api/reko-shares/recent", async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 20;
+      const shares = await storage.getRecentRekoShares(limit);
+      res.json(shares);
+    } catch (error: any) {
+      console.error("Get recent shares error:", error);
+      res.status(500).json({ error: "Failed to get shares" });
+    }
+  });
+
+  // Get venue details by ID
+  app.get("/api/hungry/venues/:venueId", async (req, res) => {
+    try {
+      const venue = await storage.getHungryVenueById(req.params.venueId);
+      if (!venue) {
+        return res.status(404).json({ error: "Venue not found" });
+      }
+      res.json(venue);
+    } catch (error: any) {
+      console.error("Get venue error:", error);
+      res.status(500).json({ error: "Failed to get venue" });
+    }
+  });
+
+  // ========================================
   // SEED ROUTE (Development Only)
   // ========================================
   if (process.env.NODE_ENV === "development") {
