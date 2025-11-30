@@ -108,7 +108,8 @@ function generateLyftUrl(venue: Venue): string {
   if (venue.lat && venue.lng) {
     return `https://lyft.com/ride?id=lyft&destination[latitude]=${venue.lat}&destination[longitude]=${venue.lng}`;
   }
-  return `https://lyft.com/ride?id=lyft`;
+  const destination = encodeURIComponent(`${venue.name}, ${venue.address}`);
+  return `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=driving`;
 }
 
 export default function Hungry() {
