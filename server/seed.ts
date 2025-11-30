@@ -278,8 +278,3 @@ async function seed() {
 }
 
 export { seed };
-
-// Run seed if this file is executed directly
-seed()
-  .then(() => process.exit(0))
-  .catch(() => process.exit(1));

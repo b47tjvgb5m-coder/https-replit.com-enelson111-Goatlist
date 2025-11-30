@@ -16,27 +16,13 @@ export function Navbar() {
     <nav className="sticky top-0 z-50 w-full border-b-2 border-black bg-white">
       <div className="container mx-auto px-4 h-20 flex items-center justify-between gap-4">
         {/* Logo */}
-        <Link href="/">
-          <a className="flex items-center gap-3 group">
-            <div className="h-12 w-auto overflow-hidden group-hover:scale-105 transition-transform">
-               <img src={goatLogo} alt="Goatlist" className="w-full h-full object-contain" />
-            </div>
-            {/* Text hidden as it is likely part of the official logo image based on the screenshot context, 
-                or we can keep it if the logo is just the icon. 
-                The user said "Goatlist should be Capital G and all lower case", let's keep the text just in case 
-                unless the logo is a full wordmark. 
-                I'll keep the text but check if I should remove it if the logo is wide.
-                Given it's a screenshot, it likely includes text. I will hide the text element for now to be safe, 
-                or assume the logo is just the icon.
-                Let's assume the user provided the logo ICON or lockup. 
-                I'll keep the text for SEO/accessibility but maybe hide it visually if the logo is wide?
-                Let's assume the logo is just the mark. If it's the full lockup, I'll remove the text.
-                I'll keep the text for now as "Goatlist" next to it is standard.
-            */}
-            <span className="font-heading font-bold text-2xl tracking-tighter text-black group-hover:text-primary transition-colors">
-              Goatlist
-            </span>
-          </a>
+        <Link href="/" className="flex items-center gap-3 group">
+          <div className="h-12 w-auto overflow-hidden group-hover:scale-105 transition-transform">
+             <img src={goatLogo} alt="Goatlist" className="w-full h-full object-contain" />
+          </div>
+          <span className="font-heading font-bold text-2xl tracking-tighter text-black group-hover:text-primary transition-colors">
+            Goatlist
+          </span>
         </Link>
 
         {/* Search Bar - Desktop */}

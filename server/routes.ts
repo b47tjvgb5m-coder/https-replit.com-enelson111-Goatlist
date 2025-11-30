@@ -20,8 +20,9 @@ export async function registerRoutes(
       const offset = parseInt(req.query.offset as string) || 0;
       const kits = await storage.getKits(limit, offset);
       res.json(kits);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch kits" });
+    } catch (error: any) {
+      console.error("Error fetching kits:", error);
+      res.status(500).json({ error: "Failed to fetch kits", details: error.message });
     }
   });
 
@@ -152,7 +153,6 @@ export async function registerRoutes(
         amount: 50,
         type: "earn",
         description: "Created GoatRank Challenge",
-        relatedRankId: rank.id,
       });
 
       res.status(201).json(rank);
@@ -211,8 +211,9 @@ export async function registerRoutes(
       const offset = parseInt(req.query.offset as string) || 0;
       const posts = await storage.getPosts(limit, offset);
       res.json(posts);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch feed" });
+    } catch (error: any) {
+      console.error("Error fetching feed:", error);
+      res.status(500).json({ error: "Failed to fetch feed", details: error.message });
     }
   });
 
@@ -278,7 +279,8 @@ export async function registerRoutes(
         await seed();
         res.json({ message: "Database seeded successfully" });
       } catch (error: any) {
-        res.status(500).json({ error: error.message });
+        console.error("Seed error:", error);
+        res.status(500).json({ error: error.message, stack: error.stack });
       }
     });
   }
