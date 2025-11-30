@@ -39,7 +39,7 @@ export function GoatRank({ title, options }: GoatRankProps) {
           <Trophy className="w-5 h-5 text-yellow-500" />
           <h3 className="font-heading font-bold text-lg">{title}</h3>
         </div>
-        <span className="text-xs font-medium text-muted-foreground">Vote <span className="italic text-primary">your</span> Goat</span>
+        <span className="text-xs font-medium text-muted-foreground hidden sm:inline-block">Settle the Debate! Vote <span className="italic text-primary">your</span> Goat</span>
       </div>
       
       <div className="p-4 space-y-3">
