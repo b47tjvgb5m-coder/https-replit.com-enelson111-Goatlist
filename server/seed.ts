@@ -448,22 +448,140 @@ async function seed() {
       },
     ];
 
+    const createdItalianVenues = [];
     for (const venue of bostonItalianVenues) {
-      await storage.createHungryVenue({
+      const created = await storage.createHungryVenue({
         ...venue,
         localityId: boston.id,
       });
+      createdItalianVenues.push(created);
     }
 
     console.log("✅ Created Boston Italian venues");
+
+    // Create Italian PowerRank for Boston
+    const bostonItalianRank = await storage.createHungryPowerRank({
+      localityId: boston.id,
+      cuisine: "italian",
+      title: "Best Italian in Boston",
+      isLive: true,
+    });
+
+    for (let i = 0; i < 40; i++) {
+      const shuffled = [...createdItalianVenues].map(v => v.id).sort(() => Math.random() - 0.5);
+      await storage.submitHungryBallot({
+        powerRankId: bostonItalianRank.id,
+        userId: users[i % users.length].id,
+        rankings: shuffled.slice(0, 2 + Math.floor(Math.random() * 2)),
+      });
+    }
+
+    console.log("✅ Created Boston Italian PowerRank");
+
+    // NYC Restaurants
+    const nycRestaurants = [
+      { name: "Katz's Delicatessen", cuisine: "american" as const, priceTier: "$$" as const, address: "205 E Houston St, NYC", lat: 40.7223, lng: -73.9874, image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400" },
+      { name: "Shake Shack", cuisine: "burger" as const, priceTier: "$$" as const, address: "Madison Square Park, NYC", lat: 40.7408, lng: -73.9881, image: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=400" },
+      { name: "Peter Luger Steak House", cuisine: "american" as const, priceTier: "$$$$" as const, address: "178 Broadway, Brooklyn", lat: 40.7099, lng: -73.9622, image: "https://images.unsplash.com/photo-1544025162-d76694265947?w=400" },
+      { name: "Joe's Pizza", cuisine: "pizza" as const, priceTier: "$" as const, address: "7 Carmine St, NYC", lat: 40.7304, lng: -74.0023, image: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400" },
+      { name: "Di Fara Pizza", cuisine: "pizza" as const, priceTier: "$$" as const, address: "1424 Avenue J, Brooklyn", lat: 40.6250, lng: -73.9614, image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400" },
+      { name: "Prince Street Pizza", cuisine: "pizza" as const, priceTier: "$" as const, address: "27 Prince St, NYC", lat: 40.7232, lng: -73.9945, image: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=400" },
+      { name: "Sushi Nakazawa", cuisine: "sushi" as const, priceTier: "$$$$" as const, address: "23 Commerce St, NYC", lat: 40.7326, lng: -74.0044, image: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=400" },
+      { name: "Ichiran Ramen", cuisine: "japanese" as const, priceTier: "$$" as const, address: "374 Johnson Ave, Brooklyn", lat: 40.7065, lng: -73.9357, image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400" },
+      { name: "Xi'an Famous Foods", cuisine: "chinese" as const, priceTier: "$" as const, address: "81 St Marks Pl, NYC", lat: 40.7280, lng: -73.9873, image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400" },
+      { name: "Los Tacos No. 1", cuisine: "mexican" as const, priceTier: "$" as const, address: "75 9th Ave, NYC", lat: 40.7424, lng: -74.0061, image: "https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?w=400" },
+    ];
+
+    const createdNycVenues: Record<string, any[]> = {};
+    for (const venue of nycRestaurants) {
+      const created = await storage.createHungryVenue({ ...venue, localityId: nyc.id });
+      if (!createdNycVenues[venue.cuisine]) createdNycVenues[venue.cuisine] = [];
+      createdNycVenues[venue.cuisine].push(created);
+    }
+
+    console.log("✅ Created NYC venues");
+
+    // Create NYC PowerRanks
+    for (const [cuisine, venues] of Object.entries(createdNycVenues)) {
+      if (venues.length >= 2) {
+        const cuisineNames: Record<string, string> = {
+          american: "American", pizza: "Pizza", sushi: "Sushi", japanese: "Japanese",
+          chinese: "Chinese", mexican: "Mexican", burger: "Burger"
+        };
+        const rank = await storage.createHungryPowerRank({
+          localityId: nyc.id,
+          cuisine: cuisine as any,
+          title: `Best ${cuisineNames[cuisine] || cuisine} in NYC`,
+          isLive: true,
+        });
+        for (let i = 0; i < 35; i++) {
+          const shuffled = venues.map(v => v.id).sort(() => Math.random() - 0.5);
+          await storage.submitHungryBallot({
+            powerRankId: rank.id,
+            userId: users[i % users.length].id,
+            rankings: shuffled.slice(0, Math.min(venues.length, 2 + Math.floor(Math.random() * 2))),
+          });
+        }
+      }
+    }
+
+    console.log("✅ Created NYC PowerRanks");
+
+    // SF Restaurants
+    const sfRestaurants = [
+      { name: "Tartine Bakery", cuisine: "american" as const, priceTier: "$$" as const, address: "600 Guerrero St, SF", lat: 37.7614, lng: -122.4241, image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400" },
+      { name: "Swan Oyster Depot", cuisine: "seafood" as const, priceTier: "$$$" as const, address: "1517 Polk St, SF", lat: 37.7903, lng: -122.4207, image: "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=400" },
+      { name: "Hog Island Oyster Co", cuisine: "seafood" as const, priceTier: "$$$" as const, address: "1 Ferry Building, SF", lat: 37.7955, lng: -122.3937, image: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=400" },
+      { name: "Anchor Oyster Bar", cuisine: "seafood" as const, priceTier: "$$$" as const, address: "579 Castro St, SF", lat: 37.7601, lng: -122.4350, image: "https://images.unsplash.com/photo-1551248429-40975aa4de74?w=400" },
+      { name: "La Taqueria", cuisine: "mexican" as const, priceTier: "$" as const, address: "2889 Mission St, SF", lat: 37.7511, lng: -122.4181, image: "https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?w=400" },
+      { name: "El Farolito", cuisine: "mexican" as const, priceTier: "$" as const, address: "2779 Mission St, SF", lat: 37.7528, lng: -122.4181, image: "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=400" },
+      { name: "Taqueria Cancun", cuisine: "mexican" as const, priceTier: "$" as const, address: "2288 Mission St, SF", lat: 37.7601, lng: -122.4191, image: "https://images.unsplash.com/photo-1552332386-f8dd00dc2f85?w=400" },
+      { name: "State Bird Provisions", cuisine: "american" as const, priceTier: "$$$" as const, address: "1529 Fillmore St, SF", lat: 37.7839, lng: -122.4330, image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400" },
+      { name: "Burma Superstar", cuisine: "thai" as const, priceTier: "$$" as const, address: "309 Clement St, SF", lat: 37.7827, lng: -122.4620, image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400" },
+      { name: "R&G Lounge", cuisine: "chinese" as const, priceTier: "$$" as const, address: "631 Kearny St, SF", lat: 37.7937, lng: -122.4050, image: "https://images.unsplash.com/photo-1563245372-f21724e3856d?w=400" },
+    ];
+
+    const createdSfVenues: Record<string, any[]> = {};
+    for (const venue of sfRestaurants) {
+      const created = await storage.createHungryVenue({ ...venue, localityId: sf.id });
+      if (!createdSfVenues[venue.cuisine]) createdSfVenues[venue.cuisine] = [];
+      createdSfVenues[venue.cuisine].push(created);
+    }
+
+    console.log("✅ Created SF venues");
+
+    // Create SF PowerRanks
+    for (const [cuisine, venues] of Object.entries(createdSfVenues)) {
+      if (venues.length >= 2) {
+        const cuisineNames: Record<string, string> = {
+          seafood: "Seafood", mexican: "Mexican", american: "American", thai: "Thai", chinese: "Chinese"
+        };
+        const rank = await storage.createHungryPowerRank({
+          localityId: sf.id,
+          cuisine: cuisine as any,
+          title: `Best ${cuisineNames[cuisine] || cuisine} in San Francisco`,
+          isLive: true,
+        });
+        for (let i = 0; i < 35; i++) {
+          const shuffled = venues.map(v => v.id).sort(() => Math.random() - 0.5);
+          await storage.submitHungryBallot({
+            powerRankId: rank.id,
+            userId: users[i % users.length].id,
+            rankings: shuffled.slice(0, Math.min(venues.length, 2 + Math.floor(Math.random() * 2))),
+          });
+        }
+      }
+    }
+
+    console.log("✅ Created SF PowerRanks");
 
     console.log("🎉 Seed completed successfully!");
     console.log(`Created ${users.length} users`);
     console.log("Created 3 kits with products");
     console.log("Created 2 GoatRanks with options");
     console.log("Created 3 posts");
-    console.log("Created 3 localities with restaurants");
-    console.log("Created 1 Live PowerRank with 50 votes");
+    console.log("Created 3 localities with restaurants across multiple cuisines");
+    console.log("Created PowerRanks with votes for each cuisine");
     
   } catch (error) {
     console.error("❌ Seed failed:", error);
