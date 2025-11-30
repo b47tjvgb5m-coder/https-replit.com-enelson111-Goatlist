@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Navbar } from "../components/Navbar";
 import { BottomNav } from "../components/BottomNav";
+import { RekoShareDialog } from "../components/RekoShareDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +22,9 @@ import {
   Users,
   Sparkles,
   TrendingUp,
-  Clock
+  Clock,
+  Share2,
+  MessageSquare
 } from "lucide-react";
 
 const cuisineCategories = [
@@ -80,6 +83,8 @@ interface PowerRank {
   leaderboard: LeaderboardEntry[];
 }
 
+const MOCK_USER_ID = "user_1";
+
 export default function Hungry() {
   const [step, setStep] = useState<"location" | "cuisine" | "results">("location");
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -89,6 +94,8 @@ export default function Hungry() {
   const [selectedCuisine, setSelectedCuisine] = useState<string | null>(null);
   const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [selectedVenueForShare, setSelectedVenueForShare] = useState<Venue | null>(null);
 
   // Fetch localities from API
   const { data: localities = [], isLoading: localitiesLoading } = useQuery<Locality[]>({
@@ -452,7 +459,7 @@ export default function Hungry() {
                             {/* Venue Info */}
                             <div className="flex-1 p-4">
                               <div className="flex items-start justify-between">
-                                <div>
+                                <div className="flex-1">
                                   <h3 className="font-heading font-bold text-lg">{entry.venue?.name}</h3>
                                   <p className="text-sm text-muted-foreground">{entry.venue?.address}</p>
                                   <div className="flex items-center gap-2 mt-2">
@@ -462,11 +469,29 @@ export default function Hungry() {
                                     </span>
                                   </div>
                                 </div>
-                                {entry.venue?.image && (
-                                  <div className="w-16 h-16 rounded-lg overflow-hidden bg-secondary">
-                                    <img src={entry.venue.image} alt={entry.venue.name} className="w-full h-full object-cover" />
-                                  </div>
-                                )}
+                                <div className="flex flex-col items-end gap-2">
+                                  {entry.venue?.image && (
+                                    <div className="w-16 h-16 rounded-lg overflow-hidden bg-secondary">
+                                      <img src={entry.venue.image} alt={entry.venue.name} className="w-full h-full object-cover" />
+                                    </div>
+                                  )}
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="gap-1 text-primary hover:text-primary hover:bg-primary/10"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (entry.venue) {
+                                        setSelectedVenueForShare(entry.venue);
+                                        setShareDialogOpen(true);
+                                      }
+                                    }}
+                                    data-testid={`button-share-venue-${entry.venueId}`}
+                                  >
+                                    <Share2 className="w-4 h-4" />
+                                    <span className="text-xs">Share</span>
+                                  </Button>
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -509,6 +534,15 @@ export default function Hungry() {
       </main>
 
       <BottomNav />
+
+      {selectedVenueForShare && (
+        <RekoShareDialog
+          open={shareDialogOpen}
+          onOpenChange={setShareDialogOpen}
+          venue={selectedVenueForShare}
+          userId={MOCK_USER_ID}
+        />
+      )}
     </div>
   );
 }
