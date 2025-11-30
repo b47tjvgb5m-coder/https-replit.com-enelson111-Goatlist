@@ -57,10 +57,12 @@ export function Navbar() {
           </Button>
 
           <div className="hidden sm:block">
-             <Avatar className="h-8 w-8 border border-border cursor-pointer">
-                <AvatarImage src={currentUser.avatar} />
-                <AvatarFallback>AR</AvatarFallback>
-             </Avatar>
+             <Link href="/profile">
+               <Avatar className="h-8 w-8 border border-border cursor-pointer hover:ring-2 ring-primary transition-all">
+                  <AvatarImage src={currentUser.avatar} />
+                  <AvatarFallback>AR</AvatarFallback>
+               </Avatar>
+             </Link>
           </div>
 
           {/* Mobile Menu Toggle */}
