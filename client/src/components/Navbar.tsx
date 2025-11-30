@@ -8,6 +8,8 @@ import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 
+import { CreateDialog } from "./CreateDialog";
+
 export function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -37,6 +39,12 @@ export function Navbar() {
 
         {/* Actions */}
         <div className="flex items-center gap-2 sm:gap-4">
+          
+          {/* Create Button - Desktop */}
+          <div className="hidden sm:block">
+            <CreateDialog />
+          </div>
+
           {/* REKO Balance */}
           <div className="hidden sm:flex items-center gap-2 bg-secondary/50 px-3 py-1.5 rounded-full border border-white/10">
             <img src={rekoIcon} alt="REKO" className="w-5 h-5" />
@@ -80,7 +88,9 @@ export function Navbar() {
                </div>
                <span className="font-mono text-primary font-bold">{currentUser.rekoBalance} REKO</span>
             </div>
-            <Button className="w-full font-heading">Create a Goatkit</Button>
+            <div className="w-full">
+              <CreateDialog />
+            </div>
           </div>
         </div>
       )}
