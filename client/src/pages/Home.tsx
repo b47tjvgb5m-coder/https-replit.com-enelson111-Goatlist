@@ -2,37 +2,52 @@ import { Navbar } from "@/components/Navbar";
 import { Hero } from "@/components/Hero";
 import { KitCard } from "@/components/KitCard";
 import { FeedCard } from "@/components/FeedCard";
+import { GoatNow } from "@/components/GoatNow";
+import { GoatBattle } from "@/components/GoatBattle";
+import { BottomNav } from "@/components/BottomNav";
 import { useKits, useFeed } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Flame, Compass, Loader2 } from "lucide-react";
+import { ArrowRight, Flame, Compass, Loader2, Swords, Vote } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function Home() {
   const { data: kits, isLoading: kitsLoading } = useKits();
   const { data: feed, isLoading: feedLoading } = useFeed();
 
+  const sampleBattle = {
+    id: "battle-1",
+    title: "Best Running Shoe 2024?",
+    category: "Sports",
+    optionA: { id: "a1", name: "Nike Air Zoom", votes: 127 },
+    optionB: { id: "b1", name: "Adidas Ultraboost", votes: 98 }
+  };
+
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground selection:bg-primary/20">
+    <div className="min-h-screen bg-background font-sans text-foreground selection:bg-primary/20 pb-20 md:pb-0">
       <Navbar />
       <main>
         <Hero />
         
         <div className="container mx-auto px-4 py-8">
-          <Tabs defaultValue="mygoatlist" className="w-full">
+          <Tabs defaultValue="feed" className="w-full">
             <div className="flex items-center justify-between mb-6 sticky top-16 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 py-4 border-b border-border/40">
-              <TabsList className="bg-secondary/50 p-1 rounded-full">
-                <TabsTrigger value="mygoatlist" className="rounded-full px-6 gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
-                  <Flame className="w-4 h-4 text-orange-500" /> MyGoatList
+              <TabsList className="bg-secondary/50 p-1 rounded-full overflow-x-auto flex-nowrap">
+                <TabsTrigger value="feed" className="rounded-full px-4 sm:px-6 gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm whitespace-nowrap">
+                  <Flame className="w-4 h-4 text-orange-500" /> Feed
                 </TabsTrigger>
-                <TabsTrigger value="discover" className="rounded-full px-6 gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
-                  <Compass className="w-4 h-4 text-blue-500" /> Discover Kits
+                <TabsTrigger value="battles" className="rounded-full px-4 sm:px-6 gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm whitespace-nowrap">
+                  <Swords className="w-4 h-4 text-red-500" /> Battles
+                </TabsTrigger>
+                <TabsTrigger value="kits" className="rounded-full px-4 sm:px-6 gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm whitespace-nowrap">
+                  <Compass className="w-4 h-4 text-blue-500" /> Kits
                 </TabsTrigger>
               </TabsList>
             </div>
 
-            <TabsContent value="mygoatlist" className="mt-0">
+            <TabsContent value="feed" className="mt-0">
+              <GoatNow />
+              
               <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-8">
-                {/* Main Feed Column */}
                 <div className="max-w-2xl w-full mx-auto">
                   {feedLoading ? (
                     <div className="flex items-center justify-center py-12">
@@ -58,7 +73,6 @@ export default function Home() {
                   )}
                 </div>
 
-                {/* Sidebar (Desktop Only) */}
                 <div className="hidden lg:block space-y-6">
                   <div className="sticky top-24">
                     <div className="bg-card border border-border rounded-xl p-5 shadow-sm mb-6">
@@ -91,7 +105,34 @@ export default function Home() {
               </div>
             </TabsContent>
 
-            <TabsContent value="discover" className="mt-0">
+            <TabsContent value="battles" className="mt-0">
+              <div className="max-w-2xl mx-auto space-y-6">
+                <div className="text-center mb-8">
+                  <h2 className="text-2xl font-heading font-bold mb-2">GoatBattles</h2>
+                  <p className="text-muted-foreground">Vote. Defend. Battle. Crowdsource GOATs in any category</p>
+                </div>
+
+                <GoatBattle {...sampleBattle} />
+                
+                <GoatBattle 
+                  id="battle-2"
+                  title="Best Coffee Maker?"
+                  category="Kitchen"
+                  optionA={{ id: "c1", name: "Breville Barista", votes: 89 }}
+                  optionB={{ id: "c2", name: "Nespresso Vertuo", votes: 112 }}
+                />
+                
+                <GoatBattle 
+                  id="battle-3"
+                  title="Best Wireless Earbuds?"
+                  category="Tech"
+                  optionA={{ id: "e1", name: "AirPods Pro", votes: 203 }}
+                  optionB={{ id: "e2", name: "Sony WF-1000XM5", votes: 187 }}
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="kits" className="mt-0">
                <div className="flex items-center justify-between mb-8">
                 <div>
                   <h2 className="text-3xl font-heading font-bold mb-2">Trending Goatkits</h2>
@@ -161,12 +202,14 @@ export default function Home() {
         </section>
       </main>
       
-      <footer className="bg-black text-white py-12">
+      <footer className="bg-black text-white py-12 hidden md:block">
         <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="font-heading font-bold text-2xl tracking-tight">GOATLIST</div>
           <div className="text-sm text-gray-400">© 2025 Goatlist. All rights reserved.</div>
         </div>
       </footer>
+      
+      <BottomNav />
     </div>
   );
 }

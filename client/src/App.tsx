@@ -7,6 +7,9 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import KitDetail from "@/pages/KitDetail";
 import Profile from "@/pages/Profile";
+import MyGoatlist from "@/pages/MyGoatlist";
+import Search from "@/pages/Search";
+import Create from "@/pages/Create";
 
 function Router() {
   return (
@@ -14,6 +17,12 @@ function Router() {
       <Route path="/" component={Home}/>
       <Route path="/profile" component={Profile}/>
       <Route path="/kit/:id" component={KitDetail} />
+      <Route path="/lists" component={MyGoatlist} />
+      <Route path="/search" component={Search} />
+      <Route path="/create" component={Create} />
+      <Route path="/create/kit" component={Create} />
+      <Route path="/create/rank" component={Create} />
+      <Route path="/create/battle" component={Create} />
       <Route component={NotFound} />
     </Switch>
   );
