@@ -7,8 +7,10 @@ import { GoatBattle } from "@/components/GoatBattle";
 import { BottomNav } from "@/components/BottomNav";
 import { useKits, useFeed } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Flame, Compass, Loader2, Swords, Vote } from "lucide-react";
+import { ArrowRight, Flame, Compass, Loader2, Swords, Vote, Utensils, MapPin, Sparkles } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Link } from "wouter";
+import { motion } from "framer-motion";
 
 export default function Home() {
   const { data: kits, isLoading: kitsLoading } = useKits();
@@ -27,6 +29,37 @@ export default function Home() {
       <Navbar />
       <main>
         <Hero />
+        
+        {/* I'm Hungry Feature Banner */}
+        <div className="container mx-auto px-4 py-6">
+          <Link href="/hungry" data-testid="link-hungry-banner">
+            <motion.div 
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary via-orange-500 to-red-500 p-6 cursor-pointer shadow-lg"
+            >
+              <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIj48cGF0aCBkPSJNMzYgMzRjMC0yLjIgMS44LTQgNC00czQgMS44IDQgNC0xLjggNC00IDQtNC0xLjgtNC00eiIvPjwvZz48L2c+PC9zdmc+')] opacity-30" />
+              <div className="relative flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <Utensils className="w-7 h-7 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-heading font-bold text-white flex items-center gap-2">
+                      I'm Hungry
+                      <Sparkles className="w-5 h-5" />
+                    </h3>
+                    <p className="text-white/80 text-sm flex items-center gap-1">
+                      <MapPin className="w-3 h-3" />
+                      Find the best food near you, ranked by the community
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="w-6 h-6 text-white" />
+              </div>
+            </motion.div>
+          </Link>
+        </div>
         
         <div className="container mx-auto px-4 py-8">
           <Tabs defaultValue="feed" className="w-full">

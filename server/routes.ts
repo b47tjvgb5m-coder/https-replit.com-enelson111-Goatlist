@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertKitSchema, insertKitProductSchema, insertGoatRankSchema, insertRankOptionSchema, insertPostSchema } from "@shared/schema";
+import { insertKitSchema, insertKitProductSchema, insertGoatRankSchema, insertRankOptionSchema, insertPostSchema, insertHungryLocalitySchema, insertHungryVenueSchema, insertHungryPowerRankSchema, insertHungryBallotSchema } from "@shared/schema";
 import { fromError } from "zod-validation-error";
 
 export async function registerRoutes(
@@ -266,6 +266,130 @@ export async function registerRoutes(
       res.json(transactions);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch transactions" });
+    }
+  });
+
+  // ========================================
+  // HUNGRY FEATURE ROUTES
+  // ========================================
+
+  // Get all localities
+  app.get("/api/hungry/localities", async (req, res) => {
+    try {
+      const localities = await storage.getHungryLocalities();
+      res.json(localities);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch localities" });
+    }
+  });
+
+  // Get locality by slug
+  app.get("/api/hungry/localities/:slug", async (req, res) => {
+    try {
+      const locality = await storage.getHungryLocalityBySlug(req.params.slug);
+      if (!locality) {
+        return res.status(404).json({ error: "Locality not found" });
+      }
+      res.json(locality);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch locality" });
+    }
+  });
+
+  // Create locality
+  app.post("/api/hungry/localities", async (req, res) => {
+    try {
+      const localityData = insertHungryLocalitySchema.parse(req.body);
+      const locality = await storage.createHungryLocality(localityData);
+      res.status(201).json(locality);
+    } catch (error) {
+      const validationError = fromError(error);
+      res.status(400).json({ error: validationError.toString() });
+    }
+  });
+
+  // Get venues by locality
+  app.get("/api/hungry/localities/:localityId/venues", async (req, res) => {
+    try {
+      const cuisine = req.query.cuisine as string | undefined;
+      const priceTier = req.query.priceTier as string | undefined;
+      const venues = await storage.getHungryVenues(req.params.localityId, cuisine, priceTier);
+      res.json(venues);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch venues" });
+    }
+  });
+
+  // Create venue
+  app.post("/api/hungry/venues", async (req, res) => {
+    try {
+      const venueData = insertHungryVenueSchema.parse(req.body);
+      const venue = await storage.createHungryVenue(venueData);
+      res.status(201).json(venue);
+    } catch (error) {
+      const validationError = fromError(error);
+      res.status(400).json({ error: validationError.toString() });
+    }
+  });
+
+  // Get power rankings for locality
+  app.get("/api/hungry/localities/:localityId/powerranks", async (req, res) => {
+    try {
+      const cuisine = req.query.cuisine as string | undefined;
+      const powerRanks = await storage.getHungryPowerRanks(req.params.localityId, cuisine);
+      res.json(powerRanks);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch power rankings" });
+    }
+  });
+
+  // Get single power ranking with leaderboard
+  app.get("/api/hungry/powerranks/:id", async (req, res) => {
+    try {
+      const powerRank = await storage.getHungryPowerRank(req.params.id);
+      if (!powerRank) {
+        return res.status(404).json({ error: "Power ranking not found" });
+      }
+      const leaderboard = await storage.getHungryLeaderboard(powerRank.id);
+      res.json({ ...powerRank, leaderboard });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch power ranking" });
+    }
+  });
+
+  // Create power ranking
+  app.post("/api/hungry/powerranks", async (req, res) => {
+    try {
+      const powerRankData = insertHungryPowerRankSchema.parse(req.body);
+      const powerRank = await storage.createHungryPowerRank(powerRankData);
+      res.status(201).json(powerRank);
+    } catch (error) {
+      const validationError = fromError(error);
+      res.status(400).json({ error: validationError.toString() });
+    }
+  });
+
+  // Submit ballot (vote)
+  app.post("/api/hungry/powerranks/:id/vote", async (req, res) => {
+    try {
+      const ballotData = insertHungryBallotSchema.parse({
+        ...req.body,
+        powerRankId: req.params.id
+      });
+      const ballot = await storage.submitHungryBallot(ballotData);
+
+      // Award REKO for voting
+      await storage.createRekoTransaction({
+        userId: ballotData.userId,
+        amount: 15,
+        type: "earn",
+        description: "Voted on Live PowerRanking",
+      });
+
+      res.status(201).json(ballot);
+    } catch (error) {
+      const validationError = fromError(error);
+      res.status(400).json({ error: validationError.toString() });
     }
   });
 

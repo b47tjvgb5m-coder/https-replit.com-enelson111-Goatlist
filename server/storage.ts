@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Kit, type InsertKit, type KitProduct, type InsertKitProduct, type GoatRank, type InsertGoatRank, type RankOption, type InsertRankOption, type UserVote, type InsertUserVote, type Post, type InsertPost, type RekoTransaction, type InsertRekoTransaction, users, kits, kitProducts, goatRanks, rankOptions, userVotes, posts, rekoTransactions } from "@shared/schema";
+import { type User, type InsertUser, type Kit, type InsertKit, type KitProduct, type InsertKitProduct, type GoatRank, type InsertGoatRank, type RankOption, type InsertRankOption, type UserVote, type InsertUserVote, type Post, type InsertPost, type RekoTransaction, type InsertRekoTransaction, type HungryLocality, type InsertHungryLocality, type HungryVenue, type InsertHungryVenue, type HungryPowerRank, type InsertHungryPowerRank, type HungryBallot, type InsertHungryBallot, users, kits, kitProducts, goatRanks, rankOptions, userVotes, posts, rekoTransactions, hungryLocalities, hungryVenues, hungryPowerRanks, hungryBallots, hungryVenueScores } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
 
@@ -42,6 +42,18 @@ export interface IStorage {
   // REKO operations
   createRekoTransaction(transaction: InsertRekoTransaction): Promise<RekoTransaction>;
   getUserTransactions(userId: string, limit?: number): Promise<RekoTransaction[]>;
+
+  // Hungry Feature operations
+  getHungryLocalities(): Promise<HungryLocality[]>;
+  getHungryLocalityBySlug(slug: string): Promise<HungryLocality | undefined>;
+  createHungryLocality(locality: InsertHungryLocality): Promise<HungryLocality>;
+  getHungryVenues(localityId: string, cuisine?: string, priceTier?: string): Promise<HungryVenue[]>;
+  createHungryVenue(venue: InsertHungryVenue): Promise<HungryVenue>;
+  getHungryPowerRanks(localityId: string, cuisine?: string): Promise<HungryPowerRank[]>;
+  getHungryPowerRank(id: string): Promise<HungryPowerRank | undefined>;
+  createHungryPowerRank(powerRank: InsertHungryPowerRank): Promise<HungryPowerRank>;
+  submitHungryBallot(ballot: InsertHungryBallot): Promise<HungryBallot>;
+  getHungryLeaderboard(powerRankId: string): Promise<any[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -282,6 +294,138 @@ export class DatabaseStorage implements IStorage {
       .where(eq(rekoTransactions.userId, userId))
       .orderBy(desc(rekoTransactions.createdAt))
       .limit(limit);
+  }
+
+  // Hungry Feature operations
+  async getHungryLocalities(): Promise<HungryLocality[]> {
+    return db.select().from(hungryLocalities);
+  }
+
+  async getHungryLocalityBySlug(slug: string): Promise<HungryLocality | undefined> {
+    const [locality] = await db.select().from(hungryLocalities)
+      .where(eq(hungryLocalities.slug, slug))
+      .limit(1);
+    return locality;
+  }
+
+  async createHungryLocality(locality: InsertHungryLocality): Promise<HungryLocality> {
+    const [newLocality] = await db.insert(hungryLocalities).values(locality).returning();
+    return newLocality;
+  }
+
+  async getHungryVenues(localityId: string, cuisine?: string, priceTier?: string): Promise<HungryVenue[]> {
+    let query = db.select().from(hungryVenues).where(eq(hungryVenues.localityId, localityId));
+    
+    if (cuisine) {
+      query = query.where(eq(hungryVenues.cuisine, cuisine as any));
+    }
+    if (priceTier) {
+      query = query.where(eq(hungryVenues.priceTier, priceTier as any));
+    }
+    
+    return query.orderBy(desc(hungryVenues.avgRating));
+  }
+
+  async createHungryVenue(venue: InsertHungryVenue): Promise<HungryVenue> {
+    const [newVenue] = await db.insert(hungryVenues).values(venue).returning();
+    return newVenue;
+  }
+
+  async getHungryPowerRanks(localityId: string, cuisine?: string): Promise<HungryPowerRank[]> {
+    let conditions = [eq(hungryPowerRanks.localityId, localityId)];
+    
+    if (cuisine) {
+      conditions.push(eq(hungryPowerRanks.cuisine, cuisine as any));
+    }
+    
+    return db.select().from(hungryPowerRanks)
+      .where(and(...conditions))
+      .orderBy(desc(hungryPowerRanks.updatedAt));
+  }
+
+  async getHungryPowerRank(id: string): Promise<HungryPowerRank | undefined> {
+    const [powerRank] = await db.select().from(hungryPowerRanks)
+      .where(eq(hungryPowerRanks.id, id))
+      .limit(1);
+    return powerRank;
+  }
+
+  async createHungryPowerRank(powerRank: InsertHungryPowerRank): Promise<HungryPowerRank> {
+    const [newPowerRank] = await db.insert(hungryPowerRanks).values(powerRank).returning();
+    return newPowerRank;
+  }
+
+  async submitHungryBallot(ballot: InsertHungryBallot): Promise<HungryBallot> {
+    const [newBallot] = await db.insert(hungryBallots).values(ballot).returning();
+    
+    // Update total ballots count
+    await db.update(hungryPowerRanks)
+      .set({ 
+        totalBallots: sql`${hungryPowerRanks.totalBallots} + 1`,
+        updatedAt: new Date()
+      })
+      .where(eq(hungryPowerRanks.id, ballot.powerRankId));
+    
+    // Update venue scores based on ranked-choice points
+    // Position 1 = N points, Position 2 = N-1 points, etc.
+    const rankings = ballot.rankings;
+    for (let i = 0; i < rankings.length; i++) {
+      const venueId = rankings[i];
+      const points = rankings.length - i;
+      
+      // Upsert venue score
+      const [existing] = await db.select().from(hungryVenueScores)
+        .where(and(
+          eq(hungryVenueScores.powerRankId, ballot.powerRankId),
+          eq(hungryVenueScores.venueId, venueId)
+        ))
+        .limit(1);
+      
+      if (existing) {
+        await db.update(hungryVenueScores)
+          .set({ 
+            points: sql`${hungryVenueScores.points} + ${points}`,
+            votes: sql`${hungryVenueScores.votes} + 1`
+          })
+          .where(eq(hungryVenueScores.id, existing.id));
+      } else {
+        await db.insert(hungryVenueScores).values({
+          powerRankId: ballot.powerRankId,
+          venueId,
+          points,
+          votes: 1,
+          rank: 0
+        });
+      }
+    }
+    
+    return newBallot;
+  }
+
+  async getHungryLeaderboard(powerRankId: string): Promise<any[]> {
+    const scores = await db
+      .select({
+        venueId: hungryVenueScores.venueId,
+        points: hungryVenueScores.points,
+        votes: hungryVenueScores.votes,
+        venue: {
+          id: hungryVenues.id,
+          name: hungryVenues.name,
+          cuisine: hungryVenues.cuisine,
+          priceTier: hungryVenues.priceTier,
+          address: hungryVenues.address,
+          image: hungryVenues.image,
+        }
+      })
+      .from(hungryVenueScores)
+      .leftJoin(hungryVenues, eq(hungryVenueScores.venueId, hungryVenues.id))
+      .where(eq(hungryVenueScores.powerRankId, powerRankId))
+      .orderBy(desc(hungryVenueScores.points));
+    
+    return scores.map((s: typeof scores[0], index: number) => ({
+      ...s,
+      rank: index + 1
+    }));
   }
 }
 

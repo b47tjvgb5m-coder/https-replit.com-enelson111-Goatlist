@@ -10,6 +10,7 @@ import Profile from "@/pages/Profile";
 import MyGoatlist from "@/pages/MyGoatlist";
 import Search from "@/pages/Search";
 import Create from "@/pages/Create";
+import Hungry from "@/pages/Hungry";
 
 function Router() {
   return (
@@ -23,6 +24,7 @@ function Router() {
       <Route path="/create/kit" component={Create} />
       <Route path="/create/rank" component={Create} />
       <Route path="/create/battle" component={Create} />
+      <Route path="/hungry" component={Hungry} />
       <Route component={NotFound} />
     </Switch>
   );

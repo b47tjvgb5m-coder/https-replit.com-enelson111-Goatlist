@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, timestamp, real, pgEnum } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -153,3 +153,114 @@ export const insertRekoTransactionSchema = createInsertSchema(rekoTransactions).
 });
 export type InsertRekoTransaction = z.infer<typeof insertRekoTransactionSchema>;
 export type RekoTransaction = typeof rekoTransactions.$inferSelect;
+
+// ============================================
+// "I'm Hungry" Feature - Location-Based Food Recommendations
+// ============================================
+
+// Cuisine Types Enum
+export const cuisineTypeEnum = pgEnum("cuisine_type", [
+  "seafood", "italian", "mexican", "chinese", "japanese", "thai", 
+  "indian", "american", "bbq", "pizza", "sushi", "burger", 
+  "vegetarian", "vegan", "mediterranean", "korean", "vietnamese", "other"
+]);
+
+// Price Tier Enum
+export const priceTierEnum = pgEnum("price_tier", ["$", "$$", "$$$", "$$$$"]);
+
+// Hungry Localities Table - Geographic areas/cities
+export const hungryLocalities = pgTable("hungry_localities", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(), // "Boston, MA"
+  slug: text("slug").notNull().unique(), // "boston-ma"
+  lat: real("lat").notNull(),
+  lng: real("lng").notNull(),
+  countryCode: text("country_code").notNull().default("US"),
+  adminRegion: text("admin_region"), // State/Province
+});
+
+export const insertHungryLocalitySchema = createInsertSchema(hungryLocalities).omit({
+  id: true,
+});
+export type InsertHungryLocality = z.infer<typeof insertHungryLocalitySchema>;
+export type HungryLocality = typeof hungryLocalities.$inferSelect;
+
+// Hungry Venues Table - Restaurants/Food places
+export const hungryVenues = pgTable("hungry_venues", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  localityId: varchar("locality_id").notNull().references(() => hungryLocalities.id),
+  name: text("name").notNull(),
+  cuisine: cuisineTypeEnum("cuisine").notNull(),
+  priceTier: priceTierEnum("price_tier").notNull(),
+  address: text("address").notNull(),
+  lat: real("lat").notNull(),
+  lng: real("lng").notNull(),
+  image: text("image"),
+  totalVotes: integer("total_votes").notNull().default(0),
+  avgRating: real("avg_rating").notNull().default(0),
+  createdByUserId: varchar("created_by_user_id").references(() => users.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertHungryVenueSchema = createInsertSchema(hungryVenues).omit({
+  id: true,
+  createdAt: true,
+  totalVotes: true,
+  avgRating: true,
+});
+export type InsertHungryVenue = z.infer<typeof insertHungryVenueSchema>;
+export type HungryVenue = typeof hungryVenues.$inferSelect;
+
+// Hungry Power Rankings Table - Live leaderboards by locality+cuisine
+export const hungryPowerRanks = pgTable("hungry_power_ranks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  localityId: varchar("locality_id").notNull().references(() => hungryLocalities.id),
+  cuisine: cuisineTypeEnum("cuisine").notNull(),
+  priceTier: priceTierEnum("price_tier"),
+  title: text("title").notNull(), // "Best Seafood in Boston"
+  isLive: boolean("is_live").notNull().default(true),
+  totalBallots: integer("total_ballots").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertHungryPowerRankSchema = createInsertSchema(hungryPowerRanks).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  totalBallots: true,
+});
+export type InsertHungryPowerRank = z.infer<typeof insertHungryPowerRankSchema>;
+export type HungryPowerRank = typeof hungryPowerRanks.$inferSelect;
+
+// Hungry Ballots Table - User votes with ranked choices
+export const hungryBallots = pgTable("hungry_ballots", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  powerRankId: varchar("power_rank_id").notNull().references(() => hungryPowerRanks.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  rankings: text("rankings").array().notNull(), // Array of venue IDs in ranked order
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertHungryBallotSchema = createInsertSchema(hungryBallots).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertHungryBallot = z.infer<typeof insertHungryBallotSchema>;
+export type HungryBallot = typeof hungryBallots.$inferSelect;
+
+// Hungry Venue Scores Table - Computed scores for each venue in a power rank
+export const hungryVenueScores = pgTable("hungry_venue_scores", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  powerRankId: varchar("power_rank_id").notNull().references(() => hungryPowerRanks.id),
+  venueId: varchar("venue_id").notNull().references(() => hungryVenues.id),
+  points: integer("points").notNull().default(0),
+  rank: integer("rank").notNull().default(0),
+  votes: integer("votes").notNull().default(0),
+});
+
+export const insertHungryVenueScoreSchema = createInsertSchema(hungryVenueScores).omit({
+  id: true,
+});
+export type InsertHungryVenueScore = z.infer<typeof insertHungryVenueScoreSchema>;
+export type HungryVenueScore = typeof hungryVenueScores.$inferSelect;
