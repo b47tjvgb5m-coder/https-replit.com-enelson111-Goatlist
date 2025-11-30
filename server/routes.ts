@@ -321,9 +321,9 @@ export async function registerRoutes(
         });
       }
       
-      // Fall back to OpenStreetMap data
+      // Fall back to external data sources
       const radius = 8047; // 5 miles radius
-      const geohash = `${Math.round(lat * 10)}_${Math.round(lng * 10)}`; // Simple geohash
+      const geohash = `${Math.round(lat * 10)}_${Math.round(lng * 10)}`;
       
       // Check cache first
       let cachedData = await storage.getExternalCache(geohash, cuisine);
@@ -340,119 +340,218 @@ export async function registerRoutes(
           results: filtered.map((r: any, index: number) => ({
             rank: index + 1,
             venue: r,
-            points: 0,
-            votes: 0,
-            source: 'openstreetmap',
+            points: r.score || 0,
+            votes: r.reviewCount || 0,
+            source: r.dataSource || 'external',
           })),
           cached: true,
         });
       }
       
-      // Fetch from OpenStreetMap Overpass API
-      const cuisineMapping: Record<string, string[]> = {
-        seafood: ["seafood", "fish", "fish_and_chips"],
-        italian: ["italian", "pizza", "pasta"],
-        mexican: ["mexican", "tex-mex", "burrito"],
-        chinese: ["chinese", "dim_sum", "cantonese"],
-        japanese: ["japanese", "ramen", "izakaya"],
-        thai: ["thai"],
-        indian: ["indian", "curry"],
-        american: ["american", "burger", "steak"],
-        bbq: ["bbq", "barbecue", "grill"],
-        pizza: ["pizza"],
-        sushi: ["sushi"],
-        vegetarian: ["vegetarian", "vegan", "salad"],
+      // Cuisine mapping with keywords for matching
+      const cuisineConfig: Record<string, { 
+        osmTags: string[]; 
+        otmKinds: string[];
+        keywords: string[];
+      }> = {
+        seafood: { 
+          osmTags: ["seafood", "fish", "fish_and_chips", "oyster", "crab", "lobster", "clam"],
+          otmKinds: ["seafoods"],
+          keywords: ["seafood", "fish", "oyster", "lobster", "crab", "shrimp", "clam", "mussel", "sushi"]
+        },
+        italian: { 
+          osmTags: ["italian", "pasta"],
+          otmKinds: ["italian_restaurants"],
+          keywords: ["italian", "pasta", "trattoria", "ristorante", "osteria"]
+        },
+        mexican: { 
+          osmTags: ["mexican", "tex-mex", "burrito", "taco", "taqueria"],
+          otmKinds: ["mexican_restaurants"],
+          keywords: ["mexican", "taco", "burrito", "enchilada", "taqueria", "cantina", "tortilla"]
+        },
+        chinese: { 
+          osmTags: ["chinese", "dim_sum", "cantonese", "szechuan", "sichuan", "hunan"],
+          otmKinds: ["chinese_restaurants"],
+          keywords: ["chinese", "dim sum", "cantonese", "szechuan", "wok", "noodle"]
+        },
+        japanese: { 
+          osmTags: ["japanese", "ramen", "izakaya", "tempura", "udon", "yakitori"],
+          otmKinds: ["japanese_restaurants"],
+          keywords: ["japanese", "ramen", "izakaya", "tempura", "udon", "yakitori", "teriyaki"]
+        },
+        thai: { 
+          osmTags: ["thai"],
+          otmKinds: ["thai_restaurants"],
+          keywords: ["thai", "pad thai", "curry", "tom yum", "satay"]
+        },
+        indian: { 
+          osmTags: ["indian", "curry", "tandoori", "biryani"],
+          otmKinds: ["indian_restaurants"],
+          keywords: ["indian", "curry", "tandoori", "biryani", "naan", "masala", "tikka"]
+        },
+        american: { 
+          osmTags: ["american", "burger", "steak", "diner"],
+          otmKinds: ["american_restaurants"],
+          keywords: ["american", "burger", "steak", "grill", "diner", "bbq"]
+        },
+        bbq: { 
+          osmTags: ["bbq", "barbecue", "grill", "smokehouse"],
+          otmKinds: ["bbq_restaurants"],
+          keywords: ["bbq", "barbecue", "smokehouse", "ribs", "brisket", "pulled pork"]
+        },
+        pizza: { 
+          osmTags: ["pizza", "pizzeria"],
+          otmKinds: ["pizzerias"],
+          keywords: ["pizza", "pizzeria", "pie"]
+        },
+        sushi: { 
+          osmTags: ["sushi", "japanese"],
+          otmKinds: ["sushi_restaurants"],
+          keywords: ["sushi", "sashimi", "maki", "omakase", "nigiri"]
+        },
+        vegetarian: { 
+          osmTags: ["vegetarian", "vegan", "salad", "health_food"],
+          otmKinds: ["vegetarian_restaurants"],
+          keywords: ["vegetarian", "vegan", "plant-based", "salad", "organic", "health"]
+        },
       };
 
-      const cuisineTags = cuisineMapping[cuisine.toLowerCase()] || [cuisine];
-      const cuisineRegex = cuisineTags.join("|");
+      const config = cuisineConfig[cuisine.toLowerCase()] || { 
+        osmTags: [cuisine], 
+        otmKinds: [`${cuisine}_restaurants`],
+        keywords: [cuisine]
+      };
       
-      const overpassQuery = `
-        [out:json][timeout:25];
-        (
-          node["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng});
-          way["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng});
-          node["amenity"="restaurant"](around:${radius},${lat},${lng});
-          way["amenity"="restaurant"](around:${radius},${lat},${lng});
-        );
-        out center;
-      `;
-
-      const overpassResponse = await fetch("https://overpass-api.de/api/interpreter", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: "data=" + encodeURIComponent(overpassQuery),
-      });
-
-      if (!overpassResponse.ok) {
-        console.error("Overpass API error:", overpassResponse.status);
-        return res.json({
-          source: 'external',
-          locality: `Near ${lat.toFixed(2)}, ${lng.toFixed(2)}`,
-          results: [],
-          error: 'Could not fetch external restaurant data',
-        });
-      }
-
-      const osmData = await overpassResponse.json();
+      // Helper: Calculate distance in meters
+      const calculateDistance = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+        const R = 6371e3;
+        const φ1 = (lat1 * Math.PI) / 180;
+        const φ2 = (lat2 * Math.PI) / 180;
+        const Δφ = ((lat2 - lat1) * Math.PI) / 180;
+        const Δλ = ((lng2 - lng1) * Math.PI) / 180;
+        const a = Math.sin(Δφ / 2) ** 2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return Math.round(R * c);
+      };
       
-      // Transform and filter OSM data
-      const restaurants = osmData.elements
-        .map((el: any) => {
-          const tags = el.tags || {};
-          const elLat = el.lat || el.center?.lat;
-          const elLng = el.lon || el.center?.lon;
-          
-          if (!tags.name) return null;
-          
-          // Calculate distance
-          const R = 6371e3;
-          const φ1 = (lat * Math.PI) / 180;
-          const φ2 = (elLat * Math.PI) / 180;
-          const Δφ = ((elLat - lat) * Math.PI) / 180;
-          const Δλ = ((elLng - lng) * Math.PI) / 180;
-          const a = Math.sin(Δφ / 2) ** 2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
-          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-          const distance = Math.round(R * c);
-          
-          // Determine price tier from OSM tags
-          let derivedPriceTier = "$$";
-          if (tags["price:range"]) {
-            const priceRange = tags["price:range"].toLowerCase();
-            if (priceRange.includes("cheap") || priceRange.includes("budget")) derivedPriceTier = "$";
-            else if (priceRange.includes("expensive") || priceRange.includes("upscale")) derivedPriceTier = "$$$";
-            else if (priceRange.includes("fine") || priceRange.includes("luxury")) derivedPriceTier = "$$$$";
+      // Helper: Calculate cuisine confidence based on name and tags
+      const calculateCuisineConfidence = (name: string, cuisineTag: string | undefined, keywords: string[]): number => {
+        const nameLower = name.toLowerCase();
+        const cuisineLower = (cuisineTag || "").toLowerCase();
+        
+        // Check for exact cuisine tag match
+        for (const tag of config.osmTags) {
+          if (cuisineLower.includes(tag)) return 1.0;
+        }
+        
+        // Check for keyword matches in name
+        let keywordMatches = 0;
+        for (const keyword of keywords) {
+          if (nameLower.includes(keyword.toLowerCase())) {
+            keywordMatches++;
           }
+        }
+        
+        if (keywordMatches > 0) return 0.5 + (keywordMatches * 0.15);
+        
+        // No match found
+        return 0;
+      };
+      
+      // Fetch from OpenStreetMap Overpass API with STRICT cuisine filtering
+      let osmRestaurants: any[] = [];
+      try {
+        const cuisineRegex = config.osmTags.join("|");
+        
+        // STRICT query - only restaurants with matching cuisine tags
+        const overpassQuery = `
+          [out:json][timeout:25];
+          (
+            node["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng});
+            way["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng});
+          );
+          out center;
+        `;
+
+        const overpassResponse = await fetch("https://overpass-api.de/api/interpreter", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: "data=" + encodeURIComponent(overpassQuery),
+        });
+
+        if (overpassResponse.ok) {
+          const osmData = await overpassResponse.json();
           
-          return {
-            id: `osm_${el.id}`,
-            name: tags.name,
-            cuisine: tags.cuisine || cuisine,
-            priceTier: derivedPriceTier,
-            address: [tags["addr:housenumber"], tags["addr:street"], tags["addr:city"]]
-              .filter(Boolean).join(" ") || `${distance}m away`,
-            lat: elLat,
-            lng: elLng,
-            image: null,
-            distance,
-            phone: tags.phone || tags["contact:phone"],
-            website: tags.website || tags["contact:website"],
-            openingHours: tags.opening_hours,
-          };
+          osmRestaurants = osmData.elements
+            .map((el: any) => {
+              const tags = el.tags || {};
+              const elLat = el.lat || el.center?.lat;
+              const elLng = el.lon || el.center?.lon;
+              
+              if (!tags.name) return null;
+              
+              const distance = calculateDistance(lat, lng, elLat, elLng);
+              const confidence = calculateCuisineConfidence(tags.name, tags.cuisine, config.keywords);
+              
+              // Determine price tier from OSM tags
+              let derivedPriceTier = "$$";
+              if (tags["price:range"]) {
+                const priceRange = tags["price:range"].toLowerCase();
+                if (priceRange.includes("cheap") || priceRange.includes("budget")) derivedPriceTier = "$";
+                else if (priceRange.includes("expensive") || priceRange.includes("upscale")) derivedPriceTier = "$$$";
+                else if (priceRange.includes("fine") || priceRange.includes("luxury")) derivedPriceTier = "$$$$";
+              }
+              
+              // Base score on distance only (OSM has no ratings)
+              const distancePenalty = Math.min(30, distance / 300);
+              const score = Math.round(50 - distancePenalty);
+              
+              return {
+                id: `osm_${el.id}`,
+                name: tags.name,
+                cuisine: tags.cuisine || cuisine,
+                priceTier: derivedPriceTier,
+                address: [tags["addr:housenumber"], tags["addr:street"], tags["addr:city"]]
+                  .filter(Boolean).join(" ") || `${distance}m away`,
+                lat: elLat,
+                lng: elLng,
+                image: null,
+                distance,
+                phone: tags.phone || tags["contact:phone"],
+                website: tags.website || tags["contact:website"],
+                openingHours: tags.opening_hours,
+                score,
+                confidence,
+                dataSource: 'openstreetmap',
+              };
+            })
+            .filter((r: any) => r && r.confidence >= 0.4);
+        }
+      } catch (e) {
+        console.error("Overpass API error:", e);
+      }
+      
+      // Sort by confidence (descending), then score, then distance
+      const sortedRestaurants = osmRestaurants
+        .sort((a, b) => {
+          // First by confidence (higher is better)
+          if (b.confidence !== a.confidence) return b.confidence - a.confidence;
+          // Then by score (higher is better)
+          if (b.score !== a.score) return b.score - a.score;
+          // Finally by distance (closer is better)
+          return a.distance - b.distance;
         })
-        .filter(Boolean)
-        .sort((a: any, b: any) => a.distance - b.distance)
         .slice(0, 30);
       
       // Cache the results
-      if (restaurants.length > 0) {
-        await storage.setExternalCache(geohash, cuisine, JSON.stringify(restaurants));
+      if (sortedRestaurants.length > 0) {
+        await storage.setExternalCache(geohash, cuisine, JSON.stringify(sortedRestaurants));
       }
       
       // Filter by price if specified
       const filtered = priceTier 
-        ? restaurants.filter((r: any) => r.priceTier === priceTier)
-        : restaurants;
+        ? sortedRestaurants.filter((r: any) => r.priceTier === priceTier)
+        : sortedRestaurants;
       
       res.json({
         source: 'external',
@@ -461,9 +560,9 @@ export async function registerRoutes(
           rank: index + 1,
           venue: r,
           venueId: r.id,
-          points: 0,
+          points: r.score || 0,
           votes: 0,
-          source: 'openstreetmap',
+          source: r.dataSource || 'external',
         })),
         cached: false,
       });
