@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Kit, type InsertKit, type KitProduct, type InsertKitProduct, type GoatRank, type InsertGoatRank, type RankOption, type InsertRankOption, type UserVote, type InsertUserVote, type Post, type InsertPost, type RekoTransaction, type InsertRekoTransaction, type HungryLocality, type InsertHungryLocality, type HungryVenue, type InsertHungryVenue, type HungryPowerRank, type InsertHungryPowerRank, type HungryBallot, type InsertHungryBallot, type HungryRekoShare, type InsertHungryRekoShare, users, kits, kitProducts, goatRanks, rankOptions, userVotes, posts, rekoTransactions, hungryLocalities, hungryVenues, hungryPowerRanks, hungryBallots, hungryVenueScores, hungryRekoShares } from "@shared/schema";
+import { type User, type InsertUser, type Kit, type InsertKit, type KitProduct, type InsertKitProduct, type GoatRank, type InsertGoatRank, type RankOption, type InsertRankOption, type UserVote, type InsertUserVote, type Post, type InsertPost, type RekoTransaction, type InsertRekoTransaction, type HungryLocality, type InsertHungryLocality, type HungryVenue, type InsertHungryVenue, type HungryPowerRank, type InsertHungryPowerRank, type HungryBallot, type InsertHungryBallot, type HungryRekoShare, type InsertHungryRekoShare, type HungryExternalCache, users, kits, kitProducts, goatRanks, rankOptions, userVotes, posts, rekoTransactions, hungryLocalities, hungryVenues, hungryPowerRanks, hungryBallots, hungryVenueScores, hungryRekoShares, hungryExternalCache } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
 
@@ -69,6 +69,14 @@ export interface IStorage {
   getRekoSharesByVenue(venueId: string, limit?: number): Promise<any[]>;
   getRekoSharesByUser(userId: string, limit?: number): Promise<any[]>;
   getRecentRekoShares(limit?: number): Promise<any[]>;
+  
+  // External cache operations
+  getExternalCache(geohash: string, cuisine?: string): Promise<HungryExternalCache | undefined>;
+  setExternalCache(geohash: string, cuisine: string | undefined, payload: string): Promise<HungryExternalCache>;
+  
+  // Location-based operations
+  findNearestLocality(lat: number, lng: number): Promise<HungryLocality | undefined>;
+  getRecommendations(lat: number, lng: number, cuisine: string, priceTier?: string): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -602,6 +610,115 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(hungryVenues, eq(hungryRekoShares.venueId, hungryVenues.id))
       .orderBy(desc(hungryRekoShares.createdAt))
       .limit(limit);
+  }
+
+  // External cache operations
+  async getExternalCache(geohash: string, cuisine?: string): Promise<HungryExternalCache | undefined> {
+    const conditions = [eq(hungryExternalCache.geohash, geohash)];
+    if (cuisine) {
+      conditions.push(eq(hungryExternalCache.cuisine, cuisine));
+    } else {
+      conditions.push(sql`${hungryExternalCache.cuisine} IS NULL`);
+    }
+    
+    const [cache] = await db.select().from(hungryExternalCache)
+      .where(and(...conditions))
+      .limit(1);
+    
+    // Check if cache is still valid (12 hours TTL)
+    if (cache) {
+      const cacheAge = Date.now() - new Date(cache.fetchedAt).getTime();
+      const TTL = 12 * 60 * 60 * 1000; // 12 hours in ms
+      if (cacheAge < TTL) {
+        return cache;
+      }
+    }
+    return undefined;
+  }
+
+  async setExternalCache(geohash: string, cuisine: string | undefined, payload: string): Promise<HungryExternalCache> {
+    // Delete old cache entries for this geohash/cuisine combo
+    const conditions = [eq(hungryExternalCache.geohash, geohash)];
+    if (cuisine) {
+      conditions.push(eq(hungryExternalCache.cuisine, cuisine));
+    } else {
+      conditions.push(sql`${hungryExternalCache.cuisine} IS NULL`);
+    }
+    await db.delete(hungryExternalCache).where(and(...conditions));
+    
+    const [cache] = await db.insert(hungryExternalCache).values({
+      geohash,
+      cuisine: cuisine || null,
+      payload,
+    }).returning();
+    return cache;
+  }
+
+  // Find nearest locality using Haversine formula approximation
+  async findNearestLocality(lat: number, lng: number): Promise<HungryLocality | undefined> {
+    const localities = await this.getHungryLocalities();
+    if (localities.length === 0) return undefined;
+    
+    let nearest = localities[0];
+    let minDistance = Infinity;
+    
+    for (const loc of localities) {
+      // Simple Euclidean approximation (good enough for small distances)
+      const distance = Math.sqrt(
+        Math.pow(loc.lat - lat, 2) + Math.pow(loc.lng - lng, 2)
+      );
+      if (distance < minDistance) {
+        minDistance = distance;
+        nearest = loc;
+      }
+    }
+    
+    // Only return if within reasonable distance (about 50km ~ 0.45 degrees)
+    if (minDistance < 0.45) {
+      return nearest;
+    }
+    return undefined;
+  }
+
+  // Get recommendations combining community rankings with external data
+  async getRecommendations(lat: number, lng: number, cuisine: string, priceTier?: string): Promise<any> {
+    // Try to find nearest locality with community data
+    const nearestLocality = await this.findNearestLocality(lat, lng);
+    
+    let communityResults: any[] = [];
+    let powerRankInfo = null;
+    
+    if (nearestLocality) {
+      // Fetch community power rankings for this locality/cuisine
+      const powerRanks = await this.getHungryPowerRanks(nearestLocality.id, cuisine);
+      
+      if (powerRanks.length > 0) {
+        const activePowerRank = powerRanks[0];
+        powerRankInfo = activePowerRank;
+        const leaderboard = await this.getHungryLeaderboard(activePowerRank.id);
+        
+        // Filter by price tier if specified
+        communityResults = leaderboard.filter(entry => {
+          if (!priceTier) return true;
+          return entry.venue?.priceTier === priceTier;
+        }).map(entry => ({
+          ...entry,
+          source: 'community',
+          locality: nearestLocality.name,
+        }));
+      }
+    }
+    
+    return {
+      locality: nearestLocality,
+      powerRank: powerRankInfo,
+      communityResults,
+      hasCommunityData: communityResults.length > 0,
+      lat,
+      lng,
+      cuisine,
+      priceTier,
+    };
   }
 }
 

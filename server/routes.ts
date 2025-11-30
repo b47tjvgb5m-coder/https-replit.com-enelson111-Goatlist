@@ -294,6 +294,185 @@ export async function registerRoutes(
   // HUNGRY FEATURE ROUTES
   // ========================================
 
+  // Main recommendations endpoint - location-based with fallback to external data
+  app.post("/api/hungry/recommendations", async (req, res) => {
+    try {
+      const { lat, lng, cuisine, priceTier } = req.body;
+      
+      if (typeof lat !== 'number' || typeof lng !== 'number') {
+        return res.status(400).json({ error: "Valid lat and lng coordinates required" });
+      }
+      
+      if (!cuisine) {
+        return res.status(400).json({ error: "Cuisine type required" });
+      }
+
+      // Get community recommendations
+      const recommendations = await storage.getRecommendations(lat, lng, cuisine, priceTier);
+      
+      // If we have community data, return it
+      if (recommendations.hasCommunityData) {
+        return res.json({
+          source: 'community',
+          locality: recommendations.locality?.name || 'Nearby',
+          powerRank: recommendations.powerRank,
+          results: recommendations.communityResults,
+          totalVotes: recommendations.powerRank?.totalBallots || 0,
+        });
+      }
+      
+      // Fall back to OpenStreetMap data
+      const radius = 5000; // 5km radius
+      const geohash = `${Math.round(lat * 10)}_${Math.round(lng * 10)}`; // Simple geohash
+      
+      // Check cache first
+      let cachedData = await storage.getExternalCache(geohash, cuisine);
+      
+      if (cachedData) {
+        const restaurants = JSON.parse(cachedData.payload);
+        const filtered = priceTier 
+          ? restaurants.filter((r: any) => r.priceTier === priceTier)
+          : restaurants;
+        
+        return res.json({
+          source: 'external',
+          locality: `Near ${lat.toFixed(2)}, ${lng.toFixed(2)}`,
+          results: filtered.map((r: any, index: number) => ({
+            rank: index + 1,
+            venue: r,
+            points: 0,
+            votes: 0,
+            source: 'openstreetmap',
+          })),
+          cached: true,
+        });
+      }
+      
+      // Fetch from OpenStreetMap Overpass API
+      const cuisineMapping: Record<string, string[]> = {
+        seafood: ["seafood", "fish", "fish_and_chips"],
+        italian: ["italian", "pizza", "pasta"],
+        mexican: ["mexican", "tex-mex", "burrito"],
+        chinese: ["chinese", "dim_sum", "cantonese"],
+        japanese: ["japanese", "ramen", "izakaya"],
+        thai: ["thai"],
+        indian: ["indian", "curry"],
+        american: ["american", "burger", "steak"],
+        bbq: ["bbq", "barbecue", "grill"],
+        pizza: ["pizza"],
+        sushi: ["sushi"],
+        vegetarian: ["vegetarian", "vegan", "salad"],
+      };
+
+      const cuisineTags = cuisineMapping[cuisine.toLowerCase()] || [cuisine];
+      const cuisineRegex = cuisineTags.join("|");
+      
+      const overpassQuery = `
+        [out:json][timeout:25];
+        (
+          node["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng});
+          way["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng});
+          node["amenity"="restaurant"](around:${radius},${lat},${lng});
+          way["amenity"="restaurant"](around:${radius},${lat},${lng});
+        );
+        out center;
+      `;
+
+      const overpassResponse = await fetch("https://overpass-api.de/api/interpreter", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "data=" + encodeURIComponent(overpassQuery),
+      });
+
+      if (!overpassResponse.ok) {
+        console.error("Overpass API error:", overpassResponse.status);
+        return res.json({
+          source: 'external',
+          locality: `Near ${lat.toFixed(2)}, ${lng.toFixed(2)}`,
+          results: [],
+          error: 'Could not fetch external restaurant data',
+        });
+      }
+
+      const osmData = await overpassResponse.json();
+      
+      // Transform and filter OSM data
+      const restaurants = osmData.elements
+        .map((el: any) => {
+          const tags = el.tags || {};
+          const elLat = el.lat || el.center?.lat;
+          const elLng = el.lon || el.center?.lon;
+          
+          if (!tags.name) return null;
+          
+          // Calculate distance
+          const R = 6371e3;
+          const φ1 = (lat * Math.PI) / 180;
+          const φ2 = (elLat * Math.PI) / 180;
+          const Δφ = ((elLat - lat) * Math.PI) / 180;
+          const Δλ = ((elLng - lng) * Math.PI) / 180;
+          const a = Math.sin(Δφ / 2) ** 2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
+          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+          const distance = Math.round(R * c);
+          
+          // Determine price tier from OSM tags
+          let derivedPriceTier = "$$";
+          if (tags["price:range"]) {
+            const priceRange = tags["price:range"].toLowerCase();
+            if (priceRange.includes("cheap") || priceRange.includes("budget")) derivedPriceTier = "$";
+            else if (priceRange.includes("expensive") || priceRange.includes("upscale")) derivedPriceTier = "$$$";
+            else if (priceRange.includes("fine") || priceRange.includes("luxury")) derivedPriceTier = "$$$$";
+          }
+          
+          return {
+            id: `osm_${el.id}`,
+            name: tags.name,
+            cuisine: tags.cuisine || cuisine,
+            priceTier: derivedPriceTier,
+            address: [tags["addr:housenumber"], tags["addr:street"], tags["addr:city"]]
+              .filter(Boolean).join(" ") || `${distance}m away`,
+            lat: elLat,
+            lng: elLng,
+            image: null,
+            distance,
+            phone: tags.phone || tags["contact:phone"],
+            website: tags.website || tags["contact:website"],
+            openingHours: tags.opening_hours,
+          };
+        })
+        .filter(Boolean)
+        .sort((a: any, b: any) => a.distance - b.distance)
+        .slice(0, 30);
+      
+      // Cache the results
+      if (restaurants.length > 0) {
+        await storage.setExternalCache(geohash, cuisine, JSON.stringify(restaurants));
+      }
+      
+      // Filter by price if specified
+      const filtered = priceTier 
+        ? restaurants.filter((r: any) => r.priceTier === priceTier)
+        : restaurants;
+      
+      res.json({
+        source: 'external',
+        locality: `Near ${lat.toFixed(2)}, ${lng.toFixed(2)}`,
+        results: filtered.map((r: any, index: number) => ({
+          rank: index + 1,
+          venue: r,
+          venueId: r.id,
+          points: 0,
+          votes: 0,
+          source: 'openstreetmap',
+        })),
+        cached: false,
+      });
+    } catch (error: any) {
+      console.error("Recommendations error:", error);
+      res.status(500).json({ error: "Failed to get recommendations", details: error.message });
+    }
+  });
+
   // Get all localities
   app.get("/api/hungry/localities", async (req, res) => {
     try {

@@ -265,6 +265,18 @@ export const insertHungryVenueScoreSchema = createInsertSchema(hungryVenueScores
 export type InsertHungryVenueScore = z.infer<typeof insertHungryVenueScoreSchema>;
 export type HungryVenueScore = typeof hungryVenueScores.$inferSelect;
 
+// External Restaurant Cache Table - Cached data from OpenStreetMap
+export const hungryExternalCache = pgTable("hungry_external_cache", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  geohash: text("geohash").notNull(), // Geohash of location for quick lookup
+  cuisine: text("cuisine"), // Cuisine filter used
+  priceTier: text("price_tier"), // Price filter used
+  payload: text("payload").notNull(), // JSON string of cached restaurants
+  fetchedAt: timestamp("fetched_at").notNull().defaultNow(),
+});
+
+export type HungryExternalCache = typeof hungryExternalCache.$inferSelect;
+
 // Hungry Reko Shares Table - User recommendations on restaurants visited
 export const hungryRekoShares = pgTable("hungry_reko_shares", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
