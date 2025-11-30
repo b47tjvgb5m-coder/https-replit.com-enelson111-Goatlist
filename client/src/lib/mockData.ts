@@ -2,6 +2,9 @@ import goatLogo from '@assets/generated_images/minimalist_logo_icon_for_a_goat.p
 import sneakersImg from '@assets/generated_images/product_image_of_sneakers.png';
 import headphonesImg from '@assets/generated_images/product_image_of_headphones.png';
 import skincareImg from '@assets/generated_images/product_image_of_skincare_bottle.png';
+import bookCafeImg from '@assets/generated_images/lifestyle_shot_of_someone_reading_a_book_in_a_cafe.png';
+import movieSceneImg from '@assets/generated_images/cinematic_shot_of_a_movie_scene_for_a_ranking_challenge.png';
+import fitnessImg from '@assets/generated_images/fitness_influencer_working_out_for_a_post.png';
 
 export interface User {
   id: string;
@@ -30,6 +33,32 @@ export interface Kit {
   products: Product[];
   likes: number;
   tags: string[];
+}
+
+// New interfaces for Feed
+export type FeedItemType = 'post' | 'rank_challenge' | 'kit_promo';
+
+export interface GoatRankOption {
+  id: string;
+  text: string;
+  votes: number;
+  percentage: number;
+}
+
+export interface FeedItem {
+  id: string;
+  type: FeedItemType;
+  author: User;
+  content: string;
+  image?: string;
+  timestamp: string;
+  likes: number;
+  comments: number;
+  // Specific to Rank Challenge
+  rankTitle?: string;
+  rankOptions?: GoatRankOption[];
+  // Specific to Kit Promo
+  linkedKit?: Kit;
 }
 
 export const currentUser: User = {
@@ -87,6 +116,14 @@ export const creators: User[] = [
     rekoBalance: 8500,
     isCreator: true,
   },
+  {
+    id: 'c3',
+    name: 'Sarah Jenkins',
+    handle: '@sarahreads',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah',
+    rekoBalance: 3200,
+    isCreator: false,
+  },
 ];
 
 export const kits: Kit[] = [
@@ -117,4 +154,53 @@ export const kits: Kit[] = [
     likes: 2100,
     tags: ['Tech', 'Productivity', 'Office'],
   },
+];
+
+export const feedItems: FeedItem[] = [
+  {
+    id: 'f1',
+    type: 'rank_challenge',
+    author: creators[2], // Sarah
+    content: 'Settling the debate once and for all. Who is the true GOAT director?',
+    image: movieSceneImg,
+    timestamp: '2h ago',
+    likes: 342,
+    comments: 89,
+    rankTitle: 'GOAT Director',
+    rankOptions: [
+      { id: 'o1', text: 'Christopher Nolan', votes: 1240, percentage: 45 },
+      { id: 'o2', text: 'Quentin Tarantino', votes: 890, percentage: 32 },
+      { id: 'o3', text: 'Martin Scorsese', votes: 650, percentage: 23 },
+    ]
+  },
+  {
+    id: 'f2',
+    type: 'kit_promo',
+    author: creators[0], // Jessica
+    content: 'Just dropped my new morning routine kit! These products literally saved my skin during fashion week. 💖',
+    timestamp: '4h ago',
+    likes: 1205,
+    comments: 45,
+    linkedKit: kits[1]
+  },
+  {
+    id: 'f3',
+    type: 'post',
+    author: creators[1], // Marcus
+    content: 'Nothing beats a Sunday morning workout. What are you guys training today?',
+    image: fitnessImg,
+    timestamp: '5h ago',
+    likes: 892,
+    comments: 120,
+  },
+  {
+    id: 'f4',
+    type: 'post',
+    author: creators[2], // Sarah
+    content: 'Currently reading "Project Hail Mary" and I literally cannot put it down. Anyone else read this yet?',
+    image: bookCafeImg,
+    timestamp: '1d ago',
+    likes: 567,
+    comments: 230,
+  }
 ];

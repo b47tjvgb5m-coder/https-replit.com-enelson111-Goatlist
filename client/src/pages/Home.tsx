@@ -1,33 +1,99 @@
 import { Navbar } from "@/components/Navbar";
 import { Hero } from "@/components/Hero";
 import { KitCard } from "@/components/KitCard";
-import { kits } from "@/lib/mockData";
+import { FeedCard } from "@/components/FeedCard";
+import { kits, feedItems } from "@/lib/mockData";
 import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Flame, Compass } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function Home() {
   return (
     <div className="min-h-screen bg-background font-sans text-foreground selection:bg-primary/20">
       <Navbar />
       <main>
+        {/* Only show Hero on 'Discover' tab or at top */}
         <Hero />
         
-        <div className="container mx-auto px-4 py-16">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h2 className="text-3xl font-heading font-bold mb-2">Trending Goatkits</h2>
-              <p className="text-muted-foreground">The most popular collections this week</p>
+        <div className="container mx-auto px-4 py-8">
+          <Tabs defaultValue="mygoatlist" className="w-full">
+            <div className="flex items-center justify-between mb-6 sticky top-16 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 py-4 border-b border-border/40">
+              <TabsList className="bg-secondary/50 p-1 rounded-full">
+                <TabsTrigger value="mygoatlist" className="rounded-full px-6 gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                  <Flame className="w-4 h-4 text-orange-500" /> MyGoatList
+                </TabsTrigger>
+                <TabsTrigger value="discover" className="rounded-full px-6 gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                  <Compass className="w-4 h-4 text-blue-500" /> Discover Kits
+                </TabsTrigger>
+              </TabsList>
             </div>
-            <Button variant="ghost" className="hidden sm:flex gap-2 text-primary hover:text-primary/80">
-              View All <ArrowRight className="w-4 h-4" />
-            </Button>
-          </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            {kits.map(kit => (
-              <KitCard key={kit.id} kit={kit} />
-            ))}
-          </div>
+
+            <TabsContent value="mygoatlist" className="mt-0">
+              <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-8">
+                {/* Main Feed Column */}
+                <div className="max-w-2xl w-full mx-auto">
+                  {feedItems.map(item => (
+                    <FeedCard key={item.id} item={item} />
+                  ))}
+                  
+                  <div className="text-center py-8 text-muted-foreground text-sm">
+                    You've reached the end of the list!
+                    <br/>
+                    <Button variant="link" className="text-primary">Refresh for more</Button>
+                  </div>
+                </div>
+
+                {/* Sidebar (Desktop Only) */}
+                <div className="hidden lg:block space-y-6">
+                  <div className="sticky top-24">
+                    <div className="bg-card border border-border rounded-xl p-5 shadow-sm mb-6">
+                      <h3 className="font-heading font-bold text-lg mb-4">Top Creators</h3>
+                      <div className="space-y-4">
+                        {[1, 2, 3].map(i => (
+                          <div key={i} className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-full bg-secondary animate-pulse" />
+                              <div className="space-y-1">
+                                <div className="h-3 w-24 bg-secondary rounded animate-pulse" />
+                                <div className="h-2 w-16 bg-secondary/50 rounded animate-pulse" />
+                              </div>
+                            </div>
+                            <Button variant="outline" size="sm" className="h-8 rounded-full">Follow</Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="bg-gradient-to-br from-primary/10 to-blue-500/10 border border-primary/20 rounded-xl p-5">
+                      <h3 className="font-heading font-bold text-lg mb-2 text-primary">Earn REKO</h3>
+                      <p className="text-sm text-muted-foreground mb-4">
+                        Create a GoatRank challenge or curate a kit to start earning today.
+                      </p>
+                      <Button className="w-full font-bold rounded-full">Start Earning</Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="discover" className="mt-0">
+               <div className="flex items-center justify-between mb-8">
+                <div>
+                  <h2 className="text-3xl font-heading font-bold mb-2">Trending Goatkits</h2>
+                  <p className="text-muted-foreground">The most popular collections this week</p>
+                </div>
+                <Button variant="ghost" className="hidden sm:flex gap-2 text-primary hover:text-primary/80">
+                  View All <ArrowRight className="w-4 h-4" />
+                </Button>
+              </div>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                {kits.map(kit => (
+                  <KitCard key={kit.id} kit={kit} />
+                ))}
+              </div>
+            </TabsContent>
+          </Tabs>
         </div>
 
         {/* How it works section */}
