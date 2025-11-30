@@ -34,9 +34,12 @@ export function GoatRank({ title, options }: GoatRankProps) {
 
   return (
     <div className="w-full bg-card rounded-xl border border-border overflow-hidden">
-      <div className="p-4 bg-secondary/30 border-b border-border flex items-center gap-2">
-        <Trophy className="w-5 h-5 text-yellow-500" />
-        <h3 className="font-heading font-bold text-lg">{title}</h3>
+      <div className="p-4 bg-secondary/30 border-b border-border flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Trophy className="w-5 h-5 text-yellow-500" />
+          <h3 className="font-heading font-bold text-lg">{title}</h3>
+        </div>
+        <span className="text-xs font-medium text-muted-foreground">Vote <span className="italic text-primary">your</span> Goat</span>
       </div>
       
       <div className="p-4 space-y-3">
