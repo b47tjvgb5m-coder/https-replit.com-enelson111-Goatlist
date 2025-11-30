@@ -3,7 +3,7 @@ import { Search, ShoppingBag, Menu, X, Wallet } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { currentUser } from "@/lib/mockData";
-import goatLogo from "@assets/generated_images/white_outline_goat_head_on_orange_background_logo.png";
+import goatLogo from "@assets/generated_images/classic_bold_goat_head_logo_in_black_and_orange.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -18,8 +18,8 @@ export function Navbar() {
         {/* Logo */}
         <Link href="/">
           <a className="flex items-center gap-3 group">
-            <div className="h-10 w-10 overflow-hidden rounded-md group-hover:scale-105 transition-transform shadow-sm">
-               <img src={goatLogo} alt="Goatlist" className="w-full h-full object-cover" />
+            <div className="h-10 w-10 overflow-hidden group-hover:scale-105 transition-transform">
+               <img src={goatLogo} alt="Goatlist" className="w-full h-full object-contain" />
             </div>
             <span className="font-heading font-bold text-2xl tracking-tighter text-black group-hover:text-primary transition-colors">
               Goatlist
