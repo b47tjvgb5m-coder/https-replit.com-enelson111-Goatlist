@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "wouter";
@@ -68,6 +68,25 @@ export default function Home() {
   const lprBattles = lprLocationFilter && userLocation
     ? localBattles.slice().sort((a, b) => totalVotes(b) - totalVotes(a))
     : filteredBattles;
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = document.activeElement?.tagName?.toLowerCase();
+      const ce = (document.activeElement as HTMLElement)?.isContentEditable;
+      if (tag === "input" || tag === "textarea" || tag === "select" || ce) return;
+
+      if (e.key === "1") { setActiveTab("goatnow"); e.preventDefault(); }
+      else if (e.key === "2") { setActiveTab("kits"); e.preventDefault(); }
+      else if (e.key === "3") { setActiveTab("battles"); e.preventDefault(); }
+      else if (e.key === "l" || e.key === "L") {
+        if (activeTab === "battles") { setLprOpen((v) => !v); e.preventDefault(); }
+        else { setActiveTab("battles"); setLprOpen(true); e.preventDefault(); }
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [activeTab]);
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">

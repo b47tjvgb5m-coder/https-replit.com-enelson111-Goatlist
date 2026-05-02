@@ -39,6 +39,15 @@ export function SearchBar({ className = "" }: { className?: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    const handler = () => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    };
+    document.addEventListener("goatlist:focus-search", handler);
+    return () => document.removeEventListener("goatlist:focus-search", handler);
+  }, []);
+
   const { data: results, isLoading } = useQuery<SearchResults>({
     queryKey: ["search", query],
     queryFn: async () => {

@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { ShoppingBag, Menu, X, MessageCircle } from "lucide-react";
+import { ShoppingBag, Menu, X, MessageCircle, Keyboard } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { currentUser } from "@/lib/mockData";
@@ -9,9 +9,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CreateDialog } from "./CreateDialog";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchBar } from "./SearchBar";
+import { KeyboardShortcutsModal } from "./KeyboardShortcutsModal";
 
 export function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b-2 border-border bg-background">
@@ -43,6 +45,18 @@ export function Navbar() {
             <span className="font-mono font-bold text-sm">{currentUser.rekoBalance} REKO</span>
           </div>
 
+          {/* Keyboard Shortcuts hint */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hidden md:flex relative hover:bg-primary/10 hover:text-primary"
+            onClick={() => setShortcutsOpen(true)}
+            title="Keyboard shortcuts (?)"
+            data-testid="button-keyboard-shortcuts"
+          >
+            <Keyboard className="h-5 w-5" />
+          </Button>
+
           {/* Theme Toggle */}
           <ThemeToggle />
 
@@ -73,6 +87,8 @@ export function Navbar() {
           </Button>
         </div>
       </div>
+
+      <KeyboardShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
       {/* Mobile Menu */}
       {isMenuOpen && (

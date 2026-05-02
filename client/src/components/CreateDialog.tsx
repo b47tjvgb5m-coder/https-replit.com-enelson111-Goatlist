@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trophy, ShoppingBag, Image as ImageIcon, X, Sparkles, Link as LinkIcon, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import studioBg from "@assets/generated_images/abstract_creative_background_for_creator_studio.png";
@@ -18,6 +18,12 @@ export function CreateDialog() {
   const [step, setStep] = useState<'select' | 'form'>('select');
   const [type, setType] = useState<'rank' | 'kit' | 'post'>('post');
   const { toast } = useToast();
+
+  useEffect(() => {
+    const handler = () => setOpen(true);
+    document.addEventListener("goatlist:open-create", handler);
+    return () => document.removeEventListener("goatlist:open-create", handler);
+  }, []);
 
   // Form states
   const [rankOptions, setRankOptions] = useState(['', '']);
