@@ -13,6 +13,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Sparkles,
   ShoppingBag,
   Utensils,
@@ -28,6 +34,8 @@ import {
   X,
   Globe,
   Navigation,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 import { GoatRanksIcon } from "@/components/GoatRanksIcon";
 import goatLogo from "@assets/official_logo.png";
@@ -57,6 +65,7 @@ export default function Home() {
   const [lprOpen, setLprOpen] = useState(false);
   const [lprLocationFilter, setLprLocationFilter] = useState(false);
   const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [kitTimePeriod, setKitTimePeriod] = useState<"This Week" | "This Month" | "This Year" | "All Time">("This Week");
   const { location: userLocation, loading: locationLoading, error: locationError, requestLocation, setManualLocation } = useUserLocation();
   const { data: kits, isLoading: kitsLoading } = useKits();
   const { data: feed, isLoading: feedLoading } = usePersonalizedFeed(currentUser?.id);
@@ -67,6 +76,17 @@ export default function Home() {
     let pool = battles;
     if (battleCategory !== "All") pool = pool.filter((b) => b.category === battleCategory);
     return pool.slice().sort((a, b) => totalVotes(b) - totalVotes(a));
+  })();
+
+  const filteredKits = (() => {
+    if (!kits) return [];
+    if (kitTimePeriod === "All Time") return kits;
+    const now = new Date();
+    const cutoff = new Date(now);
+    if (kitTimePeriod === "This Week") cutoff.setDate(now.getDate() - 7);
+    else if (kitTimePeriod === "This Month") cutoff.setMonth(now.getMonth() - 1);
+    else if (kitTimePeriod === "This Year") cutoff.setFullYear(now.getFullYear() - 1);
+    return kits.filter((k: any) => k.createdAt && new Date(k.createdAt) >= cutoff);
   })();
 
   const lprBattles = lprLocationFilter && userLocation
@@ -294,27 +314,39 @@ export default function Home() {
                   </h2>
                   <p className="text-sm text-muted-foreground mt-0.5">Curated collections from top creators</p>
                 </div>
-                <Badge variant="outline" className="gap-1">
-                  <TrendingUp className="w-3 h-3" /> This Week
-                </Badge>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Badge variant="outline" className="gap-1 cursor-pointer hover:bg-accent transition-colors select-none" data-testid="kit-period-toggle">
+                      <TrendingUp className="w-3 h-3" /> {kitTimePeriod} <ChevronDown className="w-3 h-3 ml-0.5" />
+                    </Badge>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-36">
+                    {(["This Week", "This Month", "This Year", "All Time"] as const).map((p) => (
+                      <DropdownMenuItem key={p} onClick={() => setKitTimePeriod(p)} className="flex items-center justify-between gap-2" data-testid={`kit-period-${p.toLowerCase().replace(/ /g, "-")}`}>
+                        {p}
+                        {kitTimePeriod === p && <Check className="w-3.5 h-3.5 text-primary" />}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
 
               {kitsLoading ? (
                 <div className="flex items-center justify-center py-20">
                   <Loader2 className="w-7 h-7 animate-spin text-primary" />
                 </div>
-              ) : kits && kits.length > 0 ? (
+              ) : filteredKits.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {kits.map((kit: any) => (
+                  {filteredKits.map((kit: any) => (
                     <KitCard key={kit.id} kit={kit} />
                   ))}
                 </div>
               ) : (
                 <div className="text-center py-20 text-muted-foreground">
                   <ShoppingBag className="w-10 h-10 mx-auto mb-3 text-primary/40" />
-                  <p className="font-medium mb-1">No kits yet</p>
-                  <p className="text-sm mb-4">Create the first GoatKit!</p>
-                  <Button size="sm"><PlusCircle className="w-4 h-4 mr-2" /> Create a Kit</Button>
+                  <p className="font-medium mb-1">No kits {kitTimePeriod === "All Time" ? "yet" : `from ${kitTimePeriod.toLowerCase()}`}</p>
+                  <p className="text-sm mb-4">{kitTimePeriod === "All Time" ? "Create the first GoatKit!" : "Try a wider time range."}</p>
+                  {kitTimePeriod === "All Time" && <Button size="sm"><PlusCircle className="w-4 h-4 mr-2" /> Create a Kit</Button>}
                 </div>
               )}
             </div>
