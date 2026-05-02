@@ -4,7 +4,8 @@ import { Navbar } from "@/components/Navbar";
 import { BottomNav } from "@/components/BottomNav";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Heart, MessageCircle, Share2, ArrowLeft, Tv, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Heart, MessageCircle, Share2, ArrowLeft, Tv, Loader2, Plus, ChevronLeft, ChevronRight, X } from "lucide-react";
 
 const CATEGORIES = [
   { id: "movies",   label: "Movies & TV",   emoji: "🎬", image: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=600&h=600&fit=crop", picks: 42, color: "from-red-600/70 to-black/80" },
@@ -273,65 +274,321 @@ function CategoryFeed({ category, onBack }: { category: typeof CATEGORIES[0]; on
   );
 }
 
-export function GoatNowContent() {
-  const [selected, setSelected] = useState<string | null>(null);
+// ─── Types & helpers ────────────────────────────────────────────────────────
+type Category = {
+  id: string; label: string; emoji: string;
+  image: string; picks: number; color: string; custom?: boolean;
+};
 
-  const category = CATEGORIES.find(c => c.id === selected) ?? null;
+const CUSTOM_STORAGE_KEY = "goatnow_custom_categories";
+const PAGE_LIMIT = 12;
+
+const EMOJI_OPTIONS = [
+  "🎨","🏠","🌿","💊","🧠","🐾","🎭","🚀","🎓","🌊",
+  "🎪","🍺","☕","🌙","🎸","🏖️","🧪","🤝","💎","🎤",
+  "🌺","🐉","🛸","🦁","🌮","🎻","🏔️","🦋","🎡","🔬",
+];
+
+const GRADIENT_POOL = [
+  "from-rose-600/70 to-black/80",
+  "from-violet-600/70 to-black/80",
+  "from-indigo-600/70 to-black/80",
+  "from-sky-600/70 to-black/80",
+  "from-emerald-600/70 to-black/80",
+  "from-amber-600/70 to-black/80",
+  "from-fuchsia-600/70 to-black/80",
+  "from-slate-600/70 to-black/80",
+];
+
+function loadCustom(): Category[] {
+  try { return JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) || "[]"); }
+  catch { return []; }
+}
+function saveCustom(cats: Category[]) {
+  localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(cats));
+}
+
+// ─── Add-Category Sheet ──────────────────────────────────────────────────────
+function AddCategorySheet({ onClose, onAdd }: { onClose: () => void; onAdd: (cat: Category) => void }) {
+  const [name, setName] = useState("");
+  const [emoji, setEmoji] = useState("🎨");
+
+  function handleAdd() {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const id = `custom_${Date.now()}`;
+    const color = GRADIENT_POOL[Math.floor(Math.random() * GRADIENT_POOL.length)];
+    const image = `https://picsum.photos/seed/${encodeURIComponent(trimmed)}/600/600`;
+    onAdd({ id, label: trimmed, emoji, image, picks: 0, color, custom: true });
+    onClose();
+  }
 
   return (
-    <AnimatePresence mode="wait">
-      {category ? (
-        <CategoryFeed key="feed" category={category} onBack={() => setSelected(null)} />
-      ) : (
-        <motion.div
-          key="grid"
-          initial={{ opacity: 0, x: -30 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -30 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
-          className="px-4 py-4 max-w-sm mx-auto"
-        >
-          {/* Header */}
-          <div className="flex items-center gap-2 mb-4 px-1">
-            <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center flex-shrink-0">
-              <Tv className="w-4 h-4 text-purple-500" />
+    <>
+      {/* Backdrop */}
+      <motion.div
+        key="sheet-backdrop"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      {/* Sheet */}
+      <motion.div
+        key="sheet-panel"
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={{ type: "spring", stiffness: 380, damping: 38 }}
+        className="fixed bottom-0 left-0 right-0 z-50 bg-background rounded-t-2xl border-t border-border shadow-2xl max-w-sm mx-auto pb-safe"
+      >
+        {/* Handle */}
+        <div className="flex justify-center pt-3 pb-1">
+          <div className="w-10 h-1 rounded-full bg-border" />
+        </div>
+
+        <div className="px-5 pt-2 pb-8">
+          {/* Title row */}
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="font-heading font-bold text-lg">Add Category</h3>
+            <button onClick={onClose} className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Name input */}
+          <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">
+            Category Name
+          </label>
+          <input
+            autoFocus
+            value={name}
+            onChange={e => setName(e.target.value)}
+            onKeyDown={e => e.key === "Enter" && handleAdd()}
+            placeholder="e.g. Anime, Cooking, Crypto…"
+            maxLength={32}
+            className="w-full px-3 py-2.5 rounded-xl border border-border bg-secondary/40 text-sm focus:outline-none focus:ring-2 focus:ring-primary mb-4"
+            data-testid="input-category-name"
+          />
+
+          {/* Emoji picker */}
+          <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+            Pick an Emoji
+          </label>
+          <div className="grid grid-cols-10 gap-1 mb-5">
+            {EMOJI_OPTIONS.map(e => (
+              <button
+                key={e}
+                onClick={() => setEmoji(e)}
+                className={`text-lg h-8 w-8 rounded-lg flex items-center justify-center transition-all ${
+                  emoji === e ? "bg-primary/20 ring-2 ring-primary scale-110" : "hover:bg-secondary"
+                }`}
+                data-testid={`emoji-option-${e}`}
+              >
+                {e}
+              </button>
+            ))}
+          </div>
+
+          {/* Preview */}
+          <div className="flex items-center gap-3 mb-5 p-3 bg-secondary/40 rounded-xl border border-border">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500 to-blue-600 flex items-center justify-center text-2xl flex-shrink-0">
+              {emoji}
             </div>
             <div>
-              <h2 className="font-heading font-bold text-lg leading-tight">GoatNow</h2>
-              <p className="text-xs text-muted-foreground">Tap a category to see your Tribe's picks</p>
+              <p className="font-semibold text-sm">{name || "Category name"}</p>
+              <p className="text-xs text-muted-foreground">0 picks · just added</p>
             </div>
           </div>
 
-          {/* 3×4 grid */}
-          <div className="grid grid-cols-3 gap-1.5">
-            {CATEGORIES.map((cat, i) => (
-              <motion.button
-                key={cat.id}
-                initial={{ opacity: 0, scale: 0.92 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: i * 0.03, duration: 0.2 }}
-                onClick={() => setSelected(cat.id)}
-                className="relative aspect-square rounded-2xl overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-95 transition-transform"
-                data-testid={`goatnow-category-${cat.id}`}
+          <Button
+            onClick={handleAdd}
+            disabled={!name.trim()}
+            className="w-full h-11 font-bold"
+            data-testid="button-add-category"
+          >
+            <Plus className="w-4 h-4 mr-2" /> Add to GoatNow
+          </Button>
+        </div>
+      </motion.div>
+    </>
+  );
+}
+
+// ─── Main GoatNowContent ─────────────────────────────────────────────────────
+export function GoatNowContent() {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [customCats, setCustomCats] = useState<Category[]>(loadCustom);
+  const [page, setPage] = useState(0);
+  const [showAddSheet, setShowAddSheet] = useState(false);
+
+  const allCategories: Category[] = [...CATEGORIES, ...customCats];
+  const totalPages = Math.ceil(allCategories.length / PAGE_LIMIT);
+  const pageCategories = allCategories.slice(page * PAGE_LIMIT, (page + 1) * PAGE_LIMIT);
+
+  const category = allCategories.find(c => c.id === selected) ?? null;
+
+  function handleAddCategory(cat: Category) {
+    const updated = [...customCats, cat];
+    setCustomCats(updated);
+    saveCustom(updated);
+    // flip to the page the new category lands on
+    const newTotal = allCategories.length + 1;
+    const newPage = Math.ceil(newTotal / PAGE_LIMIT) - 1;
+    setPage(newPage);
+  }
+
+  function handleDeleteCustom(id: string) {
+    const updated = customCats.filter(c => c.id !== id);
+    setCustomCats(updated);
+    saveCustom(updated);
+    const newTotal = [...CATEGORIES, ...updated].length;
+    const maxPage = Math.max(0, Math.ceil(newTotal / PAGE_LIMIT) - 1);
+    if (page > maxPage) setPage(maxPage);
+  }
+
+  return (
+    <>
+      <AnimatePresence mode="wait">
+        {category ? (
+          <CategoryFeed key="feed" category={category} onBack={() => setSelected(null)} />
+        ) : (
+          <motion.div
+            key={`grid-page-${page}`}
+            initial={{ opacity: 0, x: 30 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -30 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="px-4 py-4 max-w-sm mx-auto"
+          >
+            {/* Header */}
+            <div className="flex items-center gap-2 mb-4 px-1">
+              <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center flex-shrink-0">
+                <Tv className="w-4 h-4 text-purple-500" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h2 className="font-heading font-bold text-lg leading-tight">GoatNow</h2>
+                <p className="text-xs text-muted-foreground">Tap a category · {allCategories.length} total</p>
+              </div>
+              {totalPages > 1 && (
+                <span className="text-xs text-muted-foreground font-mono flex-shrink-0">
+                  {page + 1} / {totalPages}
+                </span>
+              )}
+            </div>
+
+            {/* 3×4 grid */}
+            <div className="grid grid-cols-3 gap-1.5">
+              {pageCategories.map((cat, i) => (
+                <motion.div
+                  key={cat.id}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: i * 0.03, duration: 0.18 }}
+                  className="relative group"
+                >
+                  <button
+                    onClick={() => setSelected(cat.id)}
+                    className="relative w-full aspect-square rounded-2xl overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-95 transition-transform"
+                    data-testid={`goatnow-category-${cat.id}`}
+                  >
+                    <img
+                      src={cat.image}
+                      alt={cat.label}
+                      className="absolute inset-0 w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                    <div className={`absolute inset-0 bg-gradient-to-t ${cat.color}`} />
+                    <div className="absolute inset-0 flex flex-col items-center justify-end pb-2.5 px-1 text-white">
+                      <span className="text-xl mb-0.5 drop-shadow">{cat.emoji}</span>
+                      <span className="font-heading font-bold text-[11px] leading-tight text-center drop-shadow">{cat.label}</span>
+                      <span className="text-[9px] text-white/70 mt-0.5">{cat.picks} picks</span>
+                    </div>
+                  </button>
+                  {/* Delete button for custom categories */}
+                  {cat.custom && (
+                    <button
+                      onClick={() => handleDeleteCustom(cat.id)}
+                      className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                      data-testid={`delete-category-${cat.id}`}
+                    >
+                      <X className="w-2.5 h-2.5" />
+                    </button>
+                  )}
+                </motion.div>
+              ))}
+            </div>
+
+            {/* Pagination + Add Category */}
+            <div className="mt-4 flex items-center justify-between gap-3">
+              {/* Prev arrow */}
+              <button
+                onClick={() => setPage(p => p - 1)}
+                disabled={page === 0}
+                className="w-8 h-8 rounded-xl border border-border flex items-center justify-center disabled:opacity-30 hover:bg-secondary transition-colors flex-shrink-0"
+                data-testid="goatnow-prev-page"
               >
-                <img
-                  src={cat.image}
-                  alt={cat.label}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  loading="lazy"
-                />
-                <div className={`absolute inset-0 bg-gradient-to-t ${cat.color}`} />
-                <div className="absolute inset-0 flex flex-col items-center justify-end pb-2.5 px-1 text-white">
-                  <span className="text-xl mb-0.5 drop-shadow">{cat.emoji}</span>
-                  <span className="font-heading font-bold text-[11px] leading-tight text-center drop-shadow">{cat.label}</span>
-                  <span className="text-[9px] text-white/70 mt-0.5">{cat.picks} picks</span>
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              {/* Page dots */}
+              {totalPages > 1 ? (
+                <div className="flex items-center gap-1.5">
+                  {Array.from({ length: totalPages }).map((_, i) => (
+                    <button
+                      key={i}
+                      onClick={() => setPage(i)}
+                      className={`rounded-full transition-all ${
+                        i === page
+                          ? "w-4 h-2 bg-purple-500"
+                          : "w-2 h-2 bg-border hover:bg-muted-foreground/40"
+                      }`}
+                      data-testid={`goatnow-page-dot-${i}`}
+                    />
+                  ))}
                 </div>
-              </motion.button>
-            ))}
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+              ) : (
+                <div className="flex-1" />
+              )}
+
+              {/* Next / Add */}
+              {page < totalPages - 1 ? (
+                <button
+                  onClick={() => setPage(p => p + 1)}
+                  className="w-8 h-8 rounded-xl border border-border flex items-center justify-center hover:bg-secondary transition-colors flex-shrink-0"
+                  data-testid="goatnow-next-page"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              ) : (
+                <div className="flex-shrink-0 w-8" />
+              )}
+            </div>
+
+            {/* Add Category button */}
+            <button
+              onClick={() => setShowAddSheet(true)}
+              className="mt-3 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 border-dashed border-border hover:border-purple-500/50 hover:bg-purple-500/5 text-muted-foreground hover:text-purple-500 transition-all text-sm font-medium"
+              data-testid="button-open-add-category"
+            >
+              <Plus className="w-4 h-4" />
+              Add Category
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Add Category Sheet */}
+      <AnimatePresence>
+        {showAddSheet && (
+          <AddCategorySheet
+            onClose={() => setShowAddSheet(false)}
+            onAdd={handleAddCategory}
+          />
+        )}
+      </AnimatePresence>
+    </>
   );
 }
 
