@@ -340,10 +340,22 @@ export async function registerRoutes(
   // HUNGRY FEATURE ROUTES
   // ========================================
 
+  // Haversine distance in miles between two lat/lng points
+  function haversineDistanceMiles(lat1: number, lng1: number, lat2: number, lng2: number): number {
+    const R = 3958.8;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLng = (lng2 - lng1) * Math.PI / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
   // Main recommendations endpoint - location-based with fallback to external data
   app.post("/api/hungry/recommendations", async (req, res) => {
     try {
-      const { lat, lng, cuisine, priceTier } = req.body;
+      const { lat, lng, cuisine, priceTier, radiusMiles } = req.body;
       
       if (typeof lat !== 'number' || typeof lng !== 'number') {
         return res.status(400).json({ error: "Valid lat and lng coordinates required" });
@@ -358,11 +370,35 @@ export async function registerRoutes(
       
       // If we have community data, return it
       if (recommendations.hasCommunityData) {
+        // Annotate each result with distance from user's exact location
+        let results = recommendations.communityResults.map((r: any) => {
+          const venueLat = r.venue?.lat;
+          const venueLng = r.venue?.lng;
+          const distanceMiles =
+            venueLat != null && venueLng != null
+              ? haversineDistanceMiles(lat, lng, venueLat, venueLng)
+              : null;
+          return {
+            ...r,
+            venue: r.venue ? { ...r.venue, distanceMiles } : r.venue,
+          };
+        });
+
+        // Filter by proximity if requested
+        if (typeof radiusMiles === 'number' && radiusMiles > 0) {
+          results = results.filter((r: any) =>
+            r.venue?.distanceMiles == null || r.venue.distanceMiles <= radiusMiles
+          );
+        }
+
+        // Re-rank after filtering
+        results = results.map((r: any, idx: number) => ({ ...r, rank: idx + 1 }));
+
         return res.json({
           source: 'community',
           locality: recommendations.locality?.name || 'Nearby',
           powerRank: recommendations.powerRank,
-          results: recommendations.communityResults,
+          results,
           totalVotes: recommendations.powerRank?.totalBallots || 0,
         });
       }

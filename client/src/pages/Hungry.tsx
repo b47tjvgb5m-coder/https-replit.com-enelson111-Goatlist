@@ -27,7 +27,8 @@ import {
   MapPinOff,
   Globe,
   Search,
-  ChevronRight
+  ChevronRight,
+  Radius
 } from "lucide-react";
 
 interface Locality {
@@ -60,6 +61,14 @@ const priceTiers = [
   { id: "$$$$", label: "$$$$", description: "Fine dining" },
 ];
 
+const proximityOptions = [
+  { value: 0.5, label: "½ mi" },
+  { value: 1,   label: "1 mi" },
+  { value: 3,   label: "3 mi" },
+  { value: 5,   label: "5 mi" },
+  { value: 10,  label: "10 mi" },
+];
+
 interface Venue {
   id: string;
   name: string;
@@ -70,6 +79,7 @@ interface Venue {
   lat?: number;
   lng?: number;
   distance?: number;
+  distanceMiles?: number;
   phone?: string;
   website?: string;
 }
@@ -129,6 +139,7 @@ export default function Hungry() {
   const [locationError, setLocationError] = useState<string | null>(null);
   const [selectedCuisine, setSelectedCuisine] = useState<string | null>(null);
   const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
+  const [selectedRadius, setSelectedRadius] = useState<number | null>(null);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [selectedVenueForShare, setSelectedVenueForShare] = useState<Venue | null>(null);
   const [showCityPicker, setShowCityPicker] = useState(false);
@@ -142,7 +153,7 @@ export default function Hungry() {
 
   // Recommendations mutation
   const recommendationsMutation = useMutation({
-    mutationFn: async (params: { lat: number; lng: number; cuisine: string; priceTier?: string }) => {
+    mutationFn: async (params: { lat: number; lng: number; cuisine: string; priceTier?: string; radiusMiles?: number }) => {
       const response = await fetch('/api/hungry/recommendations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -166,9 +177,10 @@ export default function Hungry() {
         lng: userLocation.lng,
         cuisine: selectedCuisine,
         priceTier: selectedPrice || undefined,
+        radiusMiles: selectedRadius || undefined,
       });
     }
-  }, [userLocation, selectedCuisine, selectedPrice]);
+  }, [userLocation, selectedCuisine, selectedPrice, selectedRadius]);
 
   const requestLocation = async () => {
     setLocationStatus('loading');
@@ -361,6 +373,42 @@ export default function Hungry() {
             </CardContent>
           </Card>
 
+          {/* Proximity Filter */}
+          <div className="mb-4">
+            <h3 className="text-sm font-medium mb-2 text-muted-foreground flex items-center gap-2">
+              <Radius className="w-4 h-4" />
+              How Close?
+              {selectedRadius && (
+                <span className="ml-auto text-xs font-normal text-primary">
+                  within {selectedRadius < 1 ? "½" : selectedRadius} mile{selectedRadius !== 1 ? "s" : ""}
+                </span>
+              )}
+            </h3>
+            <div className="flex gap-2">
+              <Button
+                variant={selectedRadius === null ? "default" : "outline"}
+                size="sm"
+                className="flex-1"
+                onClick={() => setSelectedRadius(null)}
+                data-testid="button-radius-any"
+              >
+                Any
+              </Button>
+              {proximityOptions.map((opt) => (
+                <Button
+                  key={opt.value}
+                  variant={selectedRadius === opt.value ? "default" : "outline"}
+                  size="sm"
+                  className="flex-1 px-0"
+                  onClick={() => setSelectedRadius(selectedRadius === opt.value ? null : opt.value)}
+                  data-testid={`button-radius-${opt.value}`}
+                >
+                  {opt.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+
           {/* Price Filter */}
           <div className="mb-4">
             <h3 className="text-sm font-medium mb-2 text-muted-foreground flex items-center gap-1">
@@ -447,9 +495,14 @@ export default function Hungry() {
                         </Badge>
                       )}
                     </div>
-                    <p className="text-sm text-muted-foreground flex items-center gap-1">
+                    <p className="text-sm text-muted-foreground flex items-center gap-1 flex-wrap">
                       <MapPin className="w-3 h-3" /> {locality}
-                      {selectedPrice && <span className="ml-2">• {selectedPrice}</span>}
+                      {selectedRadius && (
+                        <span className="ml-1 text-blue-600 dark:text-blue-400 font-medium">
+                          • within {selectedRadius < 1 ? "½" : selectedRadius} mi
+                        </span>
+                      )}
+                      {selectedPrice && <span className="ml-1">• {selectedPrice}</span>}
                     </p>
                   </div>
                 </div>
@@ -532,11 +585,14 @@ export default function Hungry() {
                                           {entry.votes?.toLocaleString()} votes • {entry.points} pts
                                         </span>
                                       )}
-                                      {entry.venue?.distance && (
-                                        <span className="text-xs text-muted-foreground">
-                                          {entry.venue.distance < 1000 
-                                            ? `${entry.venue.distance}m` 
-                                            : `${(entry.venue.distance / 1000).toFixed(1)}km`}
+                                      {entry.venue?.distanceMiles != null && (
+                                        <span className="text-xs font-medium text-blue-600 dark:text-blue-400 flex items-center gap-0.5">
+                                          <Radius className="w-3 h-3" />
+                                          {entry.venue.distanceMiles < 0.1
+                                            ? "< 0.1 mi"
+                                            : entry.venue.distanceMiles < 10
+                                            ? `${entry.venue.distanceMiles.toFixed(1)} mi`
+                                            : `${Math.round(entry.venue.distanceMiles)} mi`}
                                         </span>
                                       )}
                                     </div>
