@@ -69,6 +69,49 @@ export const currentUser: User = {
   rekoBalance: 450,
 };
 
+// ─── Tribes ──────────────────────────────────────────────────────────────────
+export const TRIBE_CATEGORIES = [
+  "Health & Wellness", "Strength Training", "Running", "Nutrition & Food",
+  "Fashion & Style", "Tech & Gadgets", "Books & Learning", "Finance & Investing",
+  "Travel", "Gaming", "Music", "Film & TV", "Mindfulness", "Entrepreneurship",
+  "Sports", "Cycling", "Yoga & Pilates", "Photography", "Art & Design", "Parenting",
+];
+
+export interface TribeMember {
+  id: string;
+  name: string;
+  handle: string;
+  avatar: string;
+  specialty: string;
+  bio: string;
+  kitsCount: number;
+  followersCount: string;
+  isVerified?: boolean;
+}
+
+export const tribeMembersMock: TribeMember[] = [
+  { id: "tm1", name: "Jordan Spieth", handle: "@jordanspieth", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face", specialty: "Sports", bio: "Pro golfer & fitness advocate. Sharing the grind daily.", kitsCount: 8, followersCount: "2.3M", isVerified: true },
+  { id: "tm2", name: "Sarah Chen", handle: "@sarahcooks", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face", specialty: "Nutrition & Food", bio: "Michelin-trained chef turned creator. Healthy food that doesn't suck.", kitsCount: 14, followersCount: "890K", isVerified: true },
+  { id: "tm3", name: "Mike Johnson", handle: "@techmikereviews", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face", specialty: "Tech & Gadgets", bio: "I review every gadget so you don't have to.", kitsCount: 22, followersCount: "1.2M" },
+  { id: "tm4", name: "Coach Mav", handle: "@mavfitness", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=MavFitness&backgroundColor=b6e3f4", specialty: "Strength Training", bio: "NSCA certified. Helping regular people build extraordinary bodies.", kitsCount: 11, followersCount: "340K" },
+  { id: "tm5", name: "Dr. Kai Gains", handle: "@drkgains", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=DrKGains&backgroundColor=ffd5dc", specialty: "Health & Wellness", bio: "Sports medicine physician. Evidence-based performance optimization.", kitsCount: 6, followersCount: "210K", isVerified: true },
+  { id: "tm6", name: "Jules Passport", handle: "@julespassport", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=JulesPassport&backgroundColor=ffd5dc", specialty: "Travel", bio: "64 countries. Budget hacks, visa tips, and hidden gems.", kitsCount: 19, followersCount: "560K" },
+  { id: "tm7", name: "Cash Clover", handle: "@cashclover", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=CashClover&backgroundColor=d1f4d0", specialty: "Finance & Investing", bio: "FIRE movement advocate. From broke at 22 to FI at 34.", kitsCount: 9, followersCount: "420K" },
+  { id: "tm8", name: "Dev Diana", handle: "@devdiana", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=DevDiana&backgroundColor=d1f4d0", specialty: "Tech & Gadgets", bio: "Senior SWE → indie creator. I teach what nobody else will.", kitsCount: 7, followersCount: "188K" },
+  { id: "tm9", name: "Olivia Runs", handle: "@oliviaruns", avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face", specialty: "Running", bio: "Sub-3hr marathoner. Gear reviews, training plans, race recaps.", kitsCount: 12, followersCount: "97K" },
+  { id: "tm10", name: "Liam Lifts", handle: "@liamlifts", avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face", specialty: "Strength Training", bio: "IPF powerlifter. Technique breakdowns that actually make sense.", kitsCount: 5, followersCount: "145K" },
+  { id: "tm11", name: "Zen Priya", handle: "@zenpriya", avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop&crop=face", specialty: "Mindfulness", bio: "RYT-500 instructor. Breath work, stillness, and morning rituals.", kitsCount: 4, followersCount: "78K" },
+  { id: "tm12", name: "Reel Rex", handle: "@reelrex", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=ReelRex&backgroundColor=ffdfbf", specialty: "Film & TV", bio: "Former Sundance programmer. Curating films most people miss.", kitsCount: 16, followersCount: "233K" },
+  { id: "tm13", name: "Page Turner", handle: "@pageturner", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=PageTurner&backgroundColor=b6e3f4", specialty: "Books & Learning", bio: "Read 200+ books a year. Notes, summaries, and must-reads.", kitsCount: 31, followersCount: "310K" },
+  { id: "tm14", name: "Nadia Cycles", handle: "@nadiacycles", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face", specialty: "Cycling", bio: "Cat 2 road racer. Gear, routes, and everything in between.", kitsCount: 8, followersCount: "62K" },
+  { id: "tm15", name: "Flex Founder", handle: "@flexfounder", avatar: "https://images.unsplash.com/photo-1463453091185-61582044d556?w=100&h=100&fit=crop&crop=face", specialty: "Entrepreneurship", bio: "3x founder. Shipped 2, sold 1. Sharing it all unfiltered.", kitsCount: 10, followersCount: "401K" },
+];
+
+export const currentUserTribe = {
+  category: "Health & Wellness",
+  members: tribeMembersMock,
+};
+
 export const products: Product[] = [
   {
     id: 'p1',

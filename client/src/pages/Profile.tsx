@@ -1,4 +1,5 @@
-import { User, Kit, FeedItem, kits, feedItems, currentUser } from "@/lib/mockData";
+import { useState } from "react";
+import { User, Kit, FeedItem, kits, feedItems, currentUser, TribeMember, tribeMembersMock, currentUserTribe, TRIBE_CATEGORIES } from "@/lib/mockData";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -7,10 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { KitCard } from "@/components/KitCard";
 import { FeedCard } from "@/components/FeedCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown } from "lucide-react";
+import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown, CheckCircle2, ChevronRight, X, ExternalLink, Package, Info, Pencil, Check } from "lucide-react";
 import profileCover from "@assets/generated_images/futuristic_abstract_profile_cover_background.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 const earningData = [
@@ -23,16 +24,390 @@ const earningData = [
   { name: 'Sun', reko: 349 },
 ];
 
+const DUNBAR_LIMIT = 150;
+
+const SPECIALTY_COLORS: Record<string, string> = {
+  "Health & Wellness": "bg-emerald-500/10 text-emerald-600",
+  "Strength Training": "bg-red-500/10 text-red-600",
+  "Running": "bg-sky-500/10 text-sky-600",
+  "Nutrition & Food": "bg-orange-500/10 text-orange-600",
+  "Fashion & Style": "bg-pink-500/10 text-pink-600",
+  "Tech & Gadgets": "bg-blue-500/10 text-blue-600",
+  "Books & Learning": "bg-amber-500/10 text-amber-700",
+  "Finance & Investing": "bg-green-500/10 text-green-700",
+  "Travel": "bg-cyan-500/10 text-cyan-600",
+  "Gaming": "bg-violet-500/10 text-violet-600",
+  "Music": "bg-fuchsia-500/10 text-fuchsia-600",
+  "Film & TV": "bg-rose-500/10 text-rose-600",
+  "Mindfulness": "bg-teal-500/10 text-teal-600",
+  "Entrepreneurship": "bg-yellow-500/10 text-yellow-700",
+  "Sports": "bg-indigo-500/10 text-indigo-600",
+  "Cycling": "bg-lime-500/10 text-lime-700",
+  "Yoga & Pilates": "bg-purple-500/10 text-purple-600",
+};
+
+function specialtyColor(s: string) {
+  return SPECIALTY_COLORS[s] ?? "bg-secondary text-muted-foreground";
+}
+
+// ─── Dunbar Number Popup ────────────────────────────────────────────────────
+function DunbarPopup({ onClose }: { onClose: () => void }) {
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-4"
+        onClick={onClose}
+      >
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0, y: 20 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          exit={{ scale: 0.9, opacity: 0 }}
+          transition={{ type: "spring", stiffness: 400, damping: 30 }}
+          className="bg-background rounded-2xl border border-border shadow-2xl max-w-sm w-full p-6"
+          onClick={e => e.stopPropagation()}
+        >
+          <div className="flex items-start justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center flex-shrink-0">
+                <Users className="w-5 h-5 text-purple-500" />
+              </div>
+              <div>
+                <h3 className="font-heading font-bold text-lg">The Dunbar Number</h3>
+                <p className="text-xs text-muted-foreground">Robin Dunbar, 1992</p>
+              </div>
+            </div>
+            <button onClick={onClose} className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center flex-shrink-0">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="space-y-3 text-sm text-muted-foreground leading-relaxed">
+            <p>
+              British anthropologist <span className="text-foreground font-semibold">Robin Dunbar</span> proposed that humans can cognitively maintain approximately <span className="text-purple-500 font-bold">150 stable social relationships</span> at any one time.
+            </p>
+            <p>
+              Beyond 150, relationships become too thin to sustain meaningful trust and interaction — the same reason villages, military units, and early hunter-gatherer groups naturally stabilized around this number.
+            </p>
+            <div className="bg-secondary/60 rounded-xl p-3 border border-border">
+              <p className="text-foreground font-semibold text-xs uppercase tracking-wide mb-1.5">The Circles</p>
+              <div className="space-y-1 text-xs">
+                <div className="flex justify-between"><span>Intimates (close friends)</span><span className="font-mono font-bold">~5</span></div>
+                <div className="flex justify-between"><span>Trusted inner circle</span><span className="font-mono font-bold">~15</span></div>
+                <div className="flex justify-between"><span>Active network</span><span className="font-mono font-bold">~50</span></div>
+                <div className="flex justify-between text-purple-500 font-semibold"><span>Meaningful community</span><span className="font-mono font-bold">~150</span></div>
+              </div>
+            </div>
+            <p className="text-xs">
+              Goatlist recommends keeping your Tribe under 150 so every follow stays intentional and your feed stays signal-rich.
+            </p>
+          </div>
+
+          <Button className="w-full mt-5" onClick={onClose} data-testid="button-close-dunbar">Got it</Button>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+// ─── Member Detail Sheet ────────────────────────────────────────────────────
+function MemberSheet({ member, onClose, onUnfollow }: { member: TribeMember; onClose: () => void; onUnfollow: () => void }) {
+  return (
+    <>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <motion.div
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={{ type: "spring", stiffness: 380, damping: 38 }}
+        className="fixed bottom-0 left-0 right-0 z-50 bg-background rounded-t-2xl border-t border-border shadow-2xl max-w-lg mx-auto"
+      >
+        <div className="flex justify-center pt-3 pb-1">
+          <div className="w-10 h-1 rounded-full bg-border" />
+        </div>
+
+        <div className="px-5 pt-2 pb-8">
+          {/* Close */}
+          <div className="flex justify-end mb-3">
+            <button onClick={onClose} className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center" data-testid="button-close-member-sheet">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Profile header */}
+          <div className="flex items-start gap-4 mb-5">
+            <Avatar className="w-16 h-16 flex-shrink-0">
+              <AvatarImage src={member.avatar} />
+              <AvatarFallback>{member.name[0]}</AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="font-heading font-bold text-lg leading-tight">{member.name}</span>
+                {member.isVerified && <CheckCircle2 className="w-4 h-4 text-blue-500 flex-shrink-0" />}
+              </div>
+              <p className="text-sm text-muted-foreground">{member.handle}</p>
+              <span className={`inline-block mt-1.5 text-xs font-semibold px-2 py-0.5 rounded-full ${specialtyColor(member.specialty)}`}>
+                {member.specialty}
+              </span>
+            </div>
+          </div>
+
+          <p className="text-sm text-muted-foreground mb-5 leading-relaxed">{member.bio}</p>
+
+          {/* Stats row */}
+          <div className="flex gap-4 mb-5 bg-secondary/40 rounded-xl p-3 border border-border">
+            <div className="flex-1 text-center">
+              <div className="font-heading font-bold text-lg">{member.followersCount}</div>
+              <div className="text-xs text-muted-foreground">Followers</div>
+            </div>
+            <div className="w-px bg-border" />
+            <div className="flex-1 text-center">
+              <div className="font-heading font-bold text-lg">{member.kitsCount}</div>
+              <div className="text-xs text-muted-foreground">Kits</div>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex gap-2">
+            <Button className="flex-1 font-bold" data-testid={`button-view-profile-${member.id}`}>
+              <ExternalLink className="w-4 h-4 mr-2" /> View Profile
+            </Button>
+            <Button
+              variant="outline"
+              className="flex-1 text-red-500 border-red-200 hover:bg-red-50 hover:border-red-400 font-semibold"
+              onClick={() => { onUnfollow(); onClose(); }}
+              data-testid={`button-unfollow-${member.id}`}
+            >
+              Unfollow
+            </Button>
+          </div>
+        </div>
+      </motion.div>
+    </>
+  );
+}
+
+// ─── Tribe Category Selector ────────────────────────────────────────────────
+function CategorySelector({ value, onChange, onClose }: { value: string; onChange: (v: string) => void; onClose: () => void }) {
+  return (
+    <>
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <motion.div
+        initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
+        transition={{ type: "spring", stiffness: 380, damping: 38 }}
+        className="fixed bottom-0 left-0 right-0 z-50 bg-background rounded-t-2xl border-t border-border shadow-2xl max-w-lg mx-auto max-h-[70vh] flex flex-col"
+      >
+        <div className="flex justify-center pt-3 pb-1 flex-shrink-0"><div className="w-10 h-1 rounded-full bg-border" /></div>
+        <div className="px-5 pt-1 pb-3 flex-shrink-0 flex items-center justify-between">
+          <h3 className="font-heading font-bold text-base">Tribe Category</h3>
+          <button onClick={onClose} className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center"><X className="w-3.5 h-3.5" /></button>
+        </div>
+        <div className="overflow-y-auto px-5 pb-8 space-y-1">
+          {TRIBE_CATEGORIES.map(cat => (
+            <button
+              key={cat}
+              onClick={() => { onChange(cat); onClose(); }}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all ${value === cat ? "bg-primary text-primary-foreground" : "hover:bg-secondary"}`}
+              data-testid={`tribe-category-${cat.replace(/\s+/g, "-").toLowerCase()}`}
+            >
+              {cat}
+              {value === cat && <Check className="w-4 h-4" />}
+            </button>
+          ))}
+        </div>
+      </motion.div>
+    </>
+  );
+}
+
+// ─── Tribes Tab ─────────────────────────────────────────────────────────────
+function TribesTab() {
+  const [members, setMembers] = useState<TribeMember[]>(tribeMembersMock);
+  const [tribeCategory, setTribeCategory] = useState(currentUserTribe.category);
+  const [selectedMember, setSelectedMember] = useState<TribeMember | null>(null);
+  const [showDunbar, setShowDunbar] = useState(false);
+  const [showCategoryPicker, setShowCategoryPicker] = useState(false);
+
+  const count = members.length;
+  const atLimit = count >= DUNBAR_LIMIT;
+  const nearLimit = count >= DUNBAR_LIMIT * 0.85 && count < DUNBAR_LIMIT;
+
+  const progressPct = Math.min((count / DUNBAR_LIMIT) * 100, 100);
+  const progressColor = atLimit ? "bg-red-500" : nearLimit ? "bg-amber-500" : "bg-emerald-500";
+
+  function handleUnfollow(id: string) {
+    setMembers(prev => prev.filter(m => m.id !== id));
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-5">
+
+      {/* Tribe Identity Card */}
+      <Card className="border-border shadow-sm overflow-hidden">
+        <div className="h-1.5 w-full bg-secondary">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${progressPct}%` }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+            className={`h-full rounded-full transition-colors ${progressColor}`}
+          />
+        </div>
+        <CardContent className="pt-4 pb-4">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <p className="text-xs text-muted-foreground uppercase tracking-wide font-semibold mb-1">Your Tribe</p>
+              <button
+                onClick={() => setShowCategoryPicker(true)}
+                className="flex items-center gap-1.5 group"
+                data-testid="button-edit-tribe-category"
+              >
+                <span className={`font-heading font-bold text-xl ${specialtyColor(tribeCategory).split(" ")[1]}`}>{tribeCategory}</span>
+                <Pencil className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
+              </button>
+            </div>
+
+            {/* Member count + Dunbar */}
+            <div className="text-right">
+              <div className="flex items-center gap-1.5 justify-end">
+                <span className={`font-heading font-bold text-2xl ${atLimit ? "text-red-500" : nearLimit ? "text-amber-500" : "text-foreground"}`}>
+                  {count}
+                </span>
+                <span className="text-muted-foreground text-sm font-medium">/ </span>
+                <button
+                  onClick={() => setShowDunbar(true)}
+                  className="text-muted-foreground text-sm underline decoration-dotted hover:text-foreground transition-colors font-medium"
+                  data-testid="button-dunbar-info"
+                >
+                  150
+                </button>
+                <Info className="w-3.5 h-3.5 text-muted-foreground cursor-pointer hover:text-foreground transition-colors" onClick={() => setShowDunbar(true)} />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {atLimit ? "Tribe is at capacity" : nearLimit ? `${DUNBAR_LIMIT - count} spots left` : "members"}
+              </p>
+            </div>
+          </div>
+
+          {atLimit && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              className="mt-3 flex items-start gap-2 bg-red-500/10 border border-red-200 rounded-xl px-3 py-2.5 text-xs text-red-600"
+            >
+              <Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+              Your Tribe has reached the recommended Dunbar limit of 150. Consider unfollowing some members to keep your feed meaningful.
+            </motion.div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Member List */}
+      <div>
+        <div className="flex items-center justify-between mb-3 px-1">
+          <h3 className="font-heading font-semibold text-base">Following</h3>
+          <span className="text-xs text-muted-foreground">{count} {count === 1 ? "person" : "people"}</span>
+        </div>
+
+        <div className="space-y-1">
+          <AnimatePresence>
+            {members.map((member, i) => (
+              <motion.div
+                key={member.id}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20, height: 0, marginBottom: 0 }}
+                transition={{ delay: i * 0.02, duration: 0.18 }}
+              >
+                <button
+                  onClick={() => setSelectedMember(member)}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-secondary/60 active:bg-secondary transition-colors text-left group"
+                  data-testid={`tribe-member-${member.id}`}
+                >
+                  <Avatar className="w-11 h-11 flex-shrink-0">
+                    <AvatarImage src={member.avatar} />
+                    <AvatarFallback>{member.name[0]}</AvatarFallback>
+                  </Avatar>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-semibold text-sm truncate">{member.name}</span>
+                      {member.isVerified && <CheckCircle2 className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />}
+                    </div>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <span className="text-xs text-muted-foreground">{member.handle}</span>
+                      <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${specialtyColor(member.specialty)}`}>
+                        {member.specialty}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <div className="text-right hidden sm:block">
+                      <p className="text-xs font-semibold">{member.followersCount}</p>
+                      <p className="text-[10px] text-muted-foreground">followers</p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+                  </div>
+                </button>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+
+          {members.length === 0 && (
+            <div className="text-center py-16 text-muted-foreground">
+              <Users className="w-12 h-12 mx-auto mb-3 opacity-30" />
+              <p className="font-semibold">Your Tribe is empty</p>
+              <p className="text-sm mt-1">Start following creators to build your community</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Member Sheet */}
+      <AnimatePresence>
+        {selectedMember && (
+          <MemberSheet
+            member={selectedMember}
+            onClose={() => setSelectedMember(null)}
+            onUnfollow={() => handleUnfollow(selectedMember.id)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Dunbar Popup */}
+      {showDunbar && <DunbarPopup onClose={() => setShowDunbar(false)} />}
+
+      {/* Category Picker */}
+      <AnimatePresence>
+        {showCategoryPicker && (
+          <CategorySelector
+            value={tribeCategory}
+            onChange={setTribeCategory}
+            onClose={() => setShowCategoryPicker(false)}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ─── Profile Page ────────────────────────────────────────────────────────────
 export default function Profile() {
-  // Filter content for the current user (mock logic)
-  // In a real app, this would fetch based on ID
-  const userKits = kits; 
+  const userKits = kits;
   const userPosts = feedItems;
 
   return (
     <div className="min-h-screen bg-background font-sans text-foreground">
       <Navbar />
-      
+
       {/* Cover Image */}
       <div className="h-48 md:h-64 w-full relative overflow-hidden">
         <img src={profileCover} alt="Cover" className="w-full h-full object-cover" />
@@ -40,7 +415,7 @@ export default function Profile() {
       </div>
 
       <main className="container mx-auto px-4 relative -mt-20 mb-20">
-        
+
         {/* Profile Header */}
         <div className="flex flex-col md:flex-row items-start md:items-end gap-6 mb-8">
           <div className="relative">
@@ -54,11 +429,11 @@ export default function Profile() {
               <Crown className="w-3 h-3" /> PRO
             </div>
           </div>
-          
+
           <div className="flex-1 pb-2">
             <h1 className="text-3xl font-heading font-bold">{currentUser.name}</h1>
             <div className="text-muted-foreground mb-4">{currentUser.handle}</div>
-            
+
             <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-4">
               <div className="flex items-center gap-1">
                 <MapPin className="w-4 h-4" /> New York, NY
@@ -100,22 +475,25 @@ export default function Profile() {
           </div>
         </div>
 
-        {/* Tabs & Content */}
+        {/* Tabs */}
         <Tabs defaultValue="studio" className="w-full">
           <TabsList className="w-full justify-start border-b border-border rounded-none bg-transparent h-auto p-0 gap-6 mb-8 overflow-x-auto">
-             <TabsTrigger value="studio" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-heading font-bold text-base">
-               Creator Studio
-             </TabsTrigger>
-             <TabsTrigger value="kits" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-heading font-bold text-base">
-               My Kits
-             </TabsTrigger>
-             <TabsTrigger value="posts" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-heading font-bold text-base">
-               Posts & Ranks
-             </TabsTrigger>
+            <TabsTrigger value="studio" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-heading font-bold text-base" data-testid="tab-creator-studio">
+              Creator Studio
+            </TabsTrigger>
+            <TabsTrigger value="tribe" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-heading font-bold text-base flex items-center gap-2" data-testid="tab-my-tribe">
+              My Tribe
+              <span className="text-xs font-normal bg-secondary text-muted-foreground px-1.5 py-0.5 rounded-full">{tribeMembersMock.length}</span>
+            </TabsTrigger>
+            <TabsTrigger value="kits" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-heading font-bold text-base" data-testid="tab-my-kits">
+              My Kits
+            </TabsTrigger>
+            <TabsTrigger value="posts" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-heading font-bold text-base" data-testid="tab-posts-ranks">
+              Posts & Ranks
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="studio" className="space-y-6 animate-in slide-in-from-bottom-4 fade-in duration-500">
-            {/* Earnings Chart */}
             <div className="grid md:grid-cols-3 gap-6">
               <Card className="md:col-span-2 border-border shadow-sm">
                 <CardHeader>
@@ -128,14 +506,14 @@ export default function Profile() {
                     <AreaChart data={earningData}>
                       <defs>
                         <linearGradient id="colorReko" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3}/>
-                          <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
+                          <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3} />
+                          <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 12}} dy={10} />
-                      <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12}} />
-                      <Tooltip 
+                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} dy={10} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+                      <Tooltip
                         contentStyle={{ backgroundColor: 'var(--background)', borderRadius: '8px', border: '1px solid var(--border)' }}
                         itemStyle={{ color: 'var(--foreground)' }}
                       />
@@ -149,7 +527,7 @@ export default function Profile() {
                 <Card className="border-border shadow-sm bg-gradient-to-br from-background to-secondary/20">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                       <Users className="w-5 h-5 text-blue-500" /> Shepherd Stats
+                      <Users className="w-5 h-5 text-blue-500" /> Shepherd Stats
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -172,10 +550,10 @@ export default function Profile() {
                   </CardContent>
                 </Card>
 
-                 <Card className="border-border shadow-sm">
+                <Card className="border-border shadow-sm">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                       <DollarSign className="w-5 h-5 text-yellow-500" /> Balance
+                      <DollarSign className="w-5 h-5 text-yellow-500" /> Balance
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -190,26 +568,29 @@ export default function Profile() {
             </div>
           </TabsContent>
 
+          <TabsContent value="tribe" className="animate-in slide-in-from-bottom-4 fade-in duration-500">
+            <TribesTab />
+          </TabsContent>
+
           <TabsContent value="kits" className="animate-in slide-in-from-bottom-4 fade-in duration-500">
-             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                {userKits.map(kit => (
-                  <KitCard key={kit.id} kit={kit} />
-                ))}
-                {/* Add New Placeholder */}
-                <div className="border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center min-h-[300px] text-muted-foreground hover:text-primary hover:border-primary hover:bg-primary/5 transition-all cursor-pointer group">
-                   <div className="w-16 h-16 rounded-full bg-secondary mb-4 flex items-center justify-center group-hover:scale-110 transition-transform">
-                     <span className="text-3xl">+</span>
-                   </div>
-                   <span className="font-bold">Create New Kit</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              {userKits.map(kit => (
+                <KitCard key={kit.id} kit={kit} />
+              ))}
+              <div className="border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center min-h-[300px] text-muted-foreground hover:text-primary hover:border-primary hover:bg-primary/5 transition-all cursor-pointer group">
+                <div className="w-16 h-16 rounded-full bg-secondary mb-4 flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <span className="text-3xl">+</span>
                 </div>
+                <span className="font-bold">Create New Kit</span>
               </div>
+            </div>
           </TabsContent>
 
           <TabsContent value="posts" className="animate-in slide-in-from-bottom-4 fade-in duration-500">
             <div className="max-w-2xl mx-auto">
-               {userPosts.map(item => (
-                  <FeedCard key={item.id} item={item} />
-                ))}
+              {userPosts.map(item => (
+                <FeedCard key={item.id} item={item} />
+              ))}
             </div>
           </TabsContent>
         </Tabs>
