@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import KitDetail from "@/pages/KitDetail";
+import Kits from "@/pages/Kits";
 import Profile from "@/pages/Profile";
 import MyGoatlist from "@/pages/MyGoatlist";
 import Search from "@/pages/Search";
@@ -109,6 +110,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home}/>
       <Route path="/profile" component={Profile}/>
+      <Route path="/kits" component={Kits} />
       <Route path="/kit/:id" component={KitDetail} />
       <Route path="/lists" component={MyGoatlist} />
       <Route path="/search" component={Search} />

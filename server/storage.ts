@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Kit, type InsertKit, type KitProduct, type InsertKitProduct, type GoatRank, type InsertGoatRank, type RankOption, type InsertRankOption, type UserVote, type InsertUserVote, type Post, type InsertPost, type RekoTransaction, type InsertRekoTransaction, type HungryLocality, type InsertHungryLocality, type HungryVenue, type InsertHungryVenue, type HungryPowerRank, type InsertHungryPowerRank, type HungryBallot, type InsertHungryBallot, type HungryRekoShare, type InsertHungryRekoShare, type HungryExternalCache, type VirtualInfluencer, type InsertVirtualInfluencer, type Conversation, type InsertConversation, type Message, type InsertMessage, type InfluencerContent, type InsertInfluencerContent, type Feedback, type InsertFeedback, users, kits, kitProducts, goatRanks, rankOptions, userVotes, posts, rekoTransactions, hungryLocalities, hungryVenues, hungryPowerRanks, hungryBallots, hungryVenueScores, hungryRekoShares, hungryExternalCache, virtualInfluencers, conversations, messages, influencerContent, feedback } from "@shared/schema";
+import { type User, type InsertUser, type Kit, type InsertKit, type KitProduct, type InsertKitProduct, type KitOrder, type InsertKitOrder, type GoatRank, type InsertGoatRank, type RankOption, type InsertRankOption, type UserVote, type InsertUserVote, type Post, type InsertPost, type RekoTransaction, type InsertRekoTransaction, type HungryLocality, type InsertHungryLocality, type HungryVenue, type InsertHungryVenue, type HungryPowerRank, type InsertHungryPowerRank, type HungryBallot, type InsertHungryBallot, type HungryRekoShare, type InsertHungryRekoShare, type HungryExternalCache, type VirtualInfluencer, type InsertVirtualInfluencer, type Conversation, type InsertConversation, type Message, type InsertMessage, type InfluencerContent, type InsertInfluencerContent, type Feedback, type InsertFeedback, users, kits, kitProducts, kitOrders, goatRanks, rankOptions, userVotes, posts, rekoTransactions, hungryLocalities, hungryVenues, hungryPowerRanks, hungryBallots, hungryVenueScores, hungryRekoShares, hungryExternalCache, virtualInfluencers, conversations, messages, influencerContent, feedback } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
 
@@ -30,6 +30,10 @@ export interface IStorage {
   getKitProducts(kitId: string): Promise<KitProduct[]>;
   createKitProduct(product: InsertKitProduct): Promise<KitProduct>;
   deleteKitProducts(kitId: string): Promise<void>;
+
+  // Kit Order operations
+  createKitOrder(order: InsertKitOrder): Promise<KitOrder>;
+  getKitOrdersByUser(userId: string): Promise<KitOrder[]>;
 
   // GoatRank operations
   getGoatRank(id: string): Promise<GoatRank | undefined>;
@@ -234,6 +238,16 @@ export class DatabaseStorage implements IStorage {
 
   async deleteKitProducts(kitId: string): Promise<void> {
     await db.delete(kitProducts).where(eq(kitProducts.kitId, kitId));
+  }
+
+  // Kit Order operations
+  async createKitOrder(order: InsertKitOrder): Promise<KitOrder> {
+    const [newOrder] = await db.insert(kitOrders).values({ ...order, status: "paid" }).returning();
+    return newOrder;
+  }
+
+  async getKitOrdersByUser(userId: string): Promise<KitOrder[]> {
+    return db.select().from(kitOrders).where(eq(kitOrders.userId, userId)).orderBy(desc(kitOrders.createdAt));
   }
 
   // GoatRank operations

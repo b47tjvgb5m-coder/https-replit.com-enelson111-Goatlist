@@ -148,6 +148,46 @@ export async function registerRoutes(
     }
   });
 
+  // Purchase a full kit (Stripe-ready, currently simulated)
+  app.post("/api/kits/:id/purchase", async (req, res) => {
+    try {
+      const kit = await storage.getKit(req.params.id);
+      if (!kit) return res.status(404).json({ error: "Kit not found" });
+
+      const products = await storage.getKitProducts(kit.id);
+      const totalPrice = products.reduce((s, p) => s + (p.price || 0), 0);
+      const totalReko = products.reduce((s, p) => s + (p.rekoReward || 0), 0);
+
+      const { userId } = req.body;
+      if (!userId) return res.status(400).json({ error: "userId required" });
+
+      // Create order record
+      const order = await storage.createKitOrder({
+        kitId: kit.id,
+        userId,
+        totalPrice,
+        stripePaymentId: `sim_${Date.now()}`,
+      });
+
+      // Award 2× REKO to buyer
+      const rekoBonus = totalReko * 2;
+      if (rekoBonus > 0) {
+        await storage.updateUserReko(userId, rekoBonus);
+        await storage.createRekoTransaction({
+          userId,
+          amount: rekoBonus,
+          type: "purchase",
+          description: `Bought GoatKit: ${kit.title} (2× REKO bonus)`,
+          relatedKitId: kit.id,
+        });
+      }
+
+      res.status(201).json({ order, rekoAwarded: rekoBonus });
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to process purchase", details: error.message });
+    }
+  });
+
   // ========================================
   // GOATRANKS ROUTES
   // ========================================

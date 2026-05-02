@@ -53,6 +53,9 @@ export const kitProducts = pgTable("kit_products", {
   name: text("name").notNull(),
   productLink: text("product_link").notNull(),
   brand: text("brand"),
+  image: text("image"),
+  description: text("description"),
+  asin: text("asin"), // Amazon Standard Identification Number
   price: integer("price").notNull(), // in cents
   rekoReward: integer("reko_reward").notNull().default(0),
   displayOrder: integer("display_order").notNull().default(0),
@@ -63,6 +66,25 @@ export const insertKitProductSchema = createInsertSchema(kitProducts).omit({
 });
 export type InsertKitProduct = z.infer<typeof insertKitProductSchema>;
 export type KitProduct = typeof kitProducts.$inferSelect;
+
+// Kit Orders Table
+export const kitOrders = pgTable("kit_orders", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  kitId: varchar("kit_id").notNull().references(() => kits.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  stripePaymentId: text("stripe_payment_id"),
+  totalPrice: integer("total_price").notNull(), // in cents
+  status: text("status").notNull().default("pending"), // 'pending' | 'paid' | 'fulfilled' | 'cancelled'
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertKitOrderSchema = createInsertSchema(kitOrders).omit({
+  id: true,
+  createdAt: true,
+  status: true,
+});
+export type InsertKitOrder = z.infer<typeof insertKitOrderSchema>;
+export type KitOrder = typeof kitOrders.$inferSelect;
 
 // GoatRanks Table
 export const goatRanks = pgTable("goat_ranks", {
