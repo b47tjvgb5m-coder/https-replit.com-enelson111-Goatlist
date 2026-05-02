@@ -13,6 +13,8 @@ import Search from "@/pages/Search";
 import Create from "@/pages/Create";
 import Hungry from "@/pages/Hungry";
 import Chat from "@/pages/Chat";
+import Whitepaper from "@/pages/Whitepaper";
+import Deck from "@/pages/Deck";
 
 function Router() {
   return (
@@ -29,6 +31,8 @@ function Router() {
       <Route path="/hungry" component={Hungry} />
       <Route path="/chat" component={Chat} />
       <Route path="/chat/:conversationId" component={Chat} />
+      <Route path="/whitepaper" component={Whitepaper} />
+      <Route path="/deck" component={Deck} />
       <Route component={NotFound} />
     </Switch>
   );
