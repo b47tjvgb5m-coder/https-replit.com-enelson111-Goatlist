@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle
 } from "@/components/ui/dialog";
 import {
   ArrowLeft, Heart, Share2, ShoppingCart, ExternalLink,
@@ -98,6 +98,9 @@ function CheckoutModal({
             <ShoppingCart className="w-5 h-5 text-primary" />
             {step === "success" ? "Order Confirmed!" : "Buy Full GoatKit"}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            {step === "success" ? "Your order has been placed successfully." : "Review your GoatKit and complete your purchase."}
+          </DialogDescription>
         </DialogHeader>
 
         <AnimatePresence mode="wait">

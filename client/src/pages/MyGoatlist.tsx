@@ -11,11 +11,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Plus, X, Heart, Share2, ExternalLink, Sparkles, Package,
   ShoppingBag, TrendingUp, Zap, BarChart3, Eye, Star,
-  Edit3, Trash2, ArrowUpRight, Trophy, Crown
+  Edit3, Trash2, ArrowUpRight, Trophy, Crown, BookOpen
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { KitCard } from "@/components/KitCard";
+import { KitTutorialModal } from "@/components/KitTutorialModal";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import { currentUser } from "@/lib/mockData";
 import { useToast } from "@/hooks/use-toast";
@@ -70,7 +71,12 @@ export default function MyGoatlistPage() {
   const [wishlist, setWishlist] = useState<WishlistItem[]>(sampleWishlist);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newItemUrl, setNewItemUrl] = useState("");
+  const [showTutorial, setShowTutorial] = useState(false);
+  const [, navigate] = useLocation();
   const { toast } = useToast();
+
+  const openTutorial = () => setShowTutorial(true);
+  const handleStartBuilding = () => navigate("/create");
 
   const { data: myKits = [], isLoading: kitsLoading } = useQuery<any[]>({
     queryKey: [`/api/users/${currentUser.id}/kits`],
@@ -107,6 +113,13 @@ export default function MyGoatlistPage() {
       <main className="container mx-auto px-4 py-6">
         <div className="max-w-4xl mx-auto">
 
+          {/* Tutorial modal */}
+          <KitTutorialModal
+            open={showTutorial}
+            onClose={() => setShowTutorial(false)}
+            onStartBuilding={handleStartBuilding}
+          />
+
           {/* Header */}
           <div className="flex items-start justify-between mb-6">
             <div>
@@ -117,11 +130,24 @@ export default function MyGoatlistPage() {
                 Your creator studio — manage kits, wishlist, and earnings
               </p>
             </div>
-            <Link href="/create">
-              <Button className="rounded-full gap-2 bg-primary text-white" data-testid="button-create-kit">
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={openTutorial}
+                className="rounded-full gap-1.5 hidden sm:flex"
+                data-testid="button-kit-tutorial"
+              >
+                <BookOpen className="w-3.5 h-3.5" /> How it works
+              </Button>
+              <Button
+                onClick={openTutorial}
+                className="rounded-full gap-2 bg-primary text-white"
+                data-testid="button-create-kit"
+              >
                 <Plus className="w-4 h-4" /> Create Kit
               </Button>
-            </Link>
+            </div>
           </div>
 
           <Tabs defaultValue="kits">
@@ -205,11 +231,23 @@ export default function MyGoatlistPage() {
                   <p className="text-muted-foreground mb-6 max-w-sm mx-auto">
                     Create your first GoatKit to start earning affiliate revenue and REKO rewards.
                   </p>
-                  <Link href="/create">
-                    <Button className="rounded-full gap-2 bg-primary text-white px-8">
+                  <div className="flex items-center justify-center gap-3 flex-wrap">
+                    <Button
+                      onClick={openTutorial}
+                      className="rounded-full gap-2 bg-primary text-white px-8"
+                      data-testid="button-create-first-kit"
+                    >
                       <Plus className="w-4 h-4" /> Create Your First Kit
                     </Button>
-                  </Link>
+                    <Button
+                      variant="outline"
+                      onClick={openTutorial}
+                      className="rounded-full gap-2"
+                      data-testid="button-how-it-works-empty"
+                    >
+                      <BookOpen className="w-4 h-4" /> How it works
+                    </Button>
+                  </div>
                 </div>
               )}
             </TabsContent>
