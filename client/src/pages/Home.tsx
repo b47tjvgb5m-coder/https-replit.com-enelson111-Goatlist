@@ -309,7 +309,7 @@ export default function Home() {
                     <GoatRanksIcon size={14} className="text-amber-400" />
                     <span className="bg-gradient-to-r from-amber-400 to-orange-400 bg-clip-text text-transparent tracking-wide">GoatRanks</span>
                   </div>
-                  <h2 className="text-xl font-heading font-black">Vote. Defend. Crown the GOAT. 🐐</h2>
+                  <h2 className="text-xl font-heading font-black">Settle the Debate. Vote <em>your</em> GOAT. 🐐</h2>
                   <p className="text-muted-foreground text-xs mt-0.5">
                     Earn <span className="text-primary font-semibold">15 REKO</span> per vote
                   </p>
