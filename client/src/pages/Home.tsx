@@ -115,13 +115,13 @@ export default function Home() {
                 <Sparkles className="w-5 h-5" />
               </Button>
             </Link>
-            <CreateDialog />
           </div>
         </div>
 
         {/* Row 2: Tab switcher */}
-        <div className="flex border-t border-border/50">
-          {tabs.map((tab) => {
+        <div className="flex items-stretch border-t border-border/50">
+          {/* Left tabs: Feed + GoatKits */}
+          {tabs.slice(0, 2).map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
@@ -146,6 +146,49 @@ export default function Home() {
               </button>
             );
           })}
+
+          {/* Center: Create button */}
+          <div className="flex items-center justify-center px-2 py-1.5">
+            <CreateDialog />
+          </div>
+
+          {/* Right tabs: GoatRanks + GoatNow */}
+          {tabs.slice(2).map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                data-testid={`tab-${tab.id}`}
+                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold transition-all relative ${
+                  isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${isActive ? tab.color : ""}`} />
+                <span className="hidden sm:inline">{tab.label}</span>
+                <span className="sm:hidden">{tab.mobileLabel}</span>
+                {isActive && (
+                  <motion.div
+                    layoutId="activeTabIndicator"
+                    className={`absolute bottom-0 left-0 right-0 h-0.5 ${tab.activeColor}`}
+                    transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                  />
+                )}
+              </button>
+            );
+          })}
+
+          {/* Far right: Live Rankings shortcut */}
+          <button
+            onClick={() => { setActiveTab("battles"); setLprOpen(true); }}
+            data-testid="tab-live-rankings"
+            className="flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-amber-500 hover:bg-amber-500/10 transition-all border-l border-border/50 whitespace-nowrap"
+          >
+            <Flame className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Live Rankings</span>
+            <span className="sm:hidden">Live</span>
+          </button>
         </div>
       </header>
 
