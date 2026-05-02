@@ -469,7 +469,10 @@ export function GoatNowContent() {
               </div>
               <div className="flex-1 min-w-0">
                 <h2 className="font-heading font-bold text-lg leading-tight">GoatNow</h2>
-                <p className="text-xs text-muted-foreground">Tap a category · {allCategories.length} total</p>
+                <p className="text-xs text-muted-foreground italic leading-snug">
+                  Need a show? New pod? Beach read?{" "}
+                  <span className="not-italic font-medium text-foreground/70">Find the latest Rekos from your Tribe here.</span>
+                </p>
               </div>
               {totalPages > 1 && (
                 <span className="text-xs text-muted-foreground font-mono flex-shrink-0">
