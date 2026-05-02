@@ -15,6 +15,7 @@ import Hungry from "@/pages/Hungry";
 import Chat from "@/pages/Chat";
 import Whitepaper from "@/pages/Whitepaper";
 import Deck from "@/pages/Deck";
+import RanksLocation from "@/pages/RanksLocation";
 
 function Router() {
   return (
@@ -33,6 +34,8 @@ function Router() {
       <Route path="/chat/:conversationId" component={Chat} />
       <Route path="/whitepaper" component={Whitepaper} />
       <Route path="/deck" component={Deck} />
+      <Route path="/ranks/:locationSlug/:category" component={RanksLocation} />
+      <Route path="/ranks/:locationSlug" component={RanksLocation} />
       <Route component={NotFound} />
     </Switch>
   );

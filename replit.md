@@ -88,7 +88,10 @@ Preferred communication style: Simple, everyday language.
 
 **Email**: Nodemailer package included for transactional emails (not yet implemented).
 
-**AI Integration**: OpenAI and Google Generative AI packages included, suggesting planned AI features for content generation or recommendations.
+**AI Integration**: OpenAI via Replit AI Integrations (no user API key needed). Powers three systems:
+1. **Virtual Influencer Chat** — 7 AI persona-driven influencers (food experts, product curators, community host) with conversation memory, welcome messages, and recommendation-aware responses (`server/ai.ts`, `server/seed-influencers.ts`)
+2. **GoatRank AI Enrichment** — `POST /api/ranks/enrich` generates per-option insights for any battle using gpt-5
+3. **Location Intelligence** — `POST /api/ranks/location-insights` synthesizes location-specific community data into AI-generated summaries
 
 **Rate Limiting**: Express-rate-limit for API protection against abuse.
 
@@ -98,7 +101,24 @@ Preferred communication style: Simple, everyday language.
 
 **Data Export**: XLSX package for spreadsheet generation and data exports.
 
-## Upcoming Features
+## Completed Features
+
+### GoatRanks Location Layer
+- **`client/src/data/battles.ts`** — 54 global + 22 location-tagged battles for Boston, Cape Cod, NYC, Austin, SF, Nashville, New Orleans, Miami, Chicago, LA. Exports `battles`, `BATTLE_CATEGORIES`, `totalVotes`, `KNOWN_LOCATIONS`, `getBattlesForLocation`.
+- **`client/src/lib/useUserLocation.ts`** — Browser geolocation hook with Nominatim reverse geocoding, known-location snapping (within 3° lat/lng), 24h localStorage TTL cache.
+- **GoatRanks tab in Home.tsx** — Location strip (amber banner showing local battle count + link), "Detect location" prompt button, "Near Me" toggle in LPR modal with manual location picker showing all KNOWN_LOCATIONS.
+- **LPR Modal** — Global / Near Me toggle, live location status row with city pill, "change" link opening location picker, "view all →" link to SEO location page.
+- **`client/src/pages/RanksLocation.tsx`** — SEO pages at `/ranks/:locationSlug` with dark hero, stats, AI Intelligence button (calls `/api/ranks/location-insights`), category filter, and battle cards.
+- **Location badges** in LPR leaderboard rows showing `MapPin + city name` on location-specific battles.
+
+### Virtual Influencer AI Chat System
+- **7 AI personas** seeded: Mia Coastal, Marco Fuego, Yuki Umami, Sofia Harvest (food experts), Rex Drop, Zara Luxe (product curators), Goat Host (community host).
+- **Full conversation system**: `POST /api/conversations` (starts chat + welcome message), `POST /api/conversations/:id/messages` (sends message + AI response with recommendation logic).
+- **Chat UI** at `/chat` — influencer selection cards with type badges (ChefHat/Package/Users icons), recent conversations list, full message thread view with typing indicator.
+- **Recommendation assistant**: Food experts automatically detect recommendation queries and pull community venue data to generate location-aware suggestions.
+- **Schema**: `virtualInfluencers`, `conversations`, `messages`, `influencerContent` tables in PostgreSQL.
+- **AI service** (`server/ai.ts`): `generateInfluencerResponse`, `generateWelcomeMessage`, `generateRecommendationResponse`, `enrichGoatRankOptions`, `generateLocationInsights` — all using gpt-5 via Replit AI Integrations.
+- **Seed endpoint**: `POST /api/seed/influencers` (idempotent, skips existing handles).
 
 ### "I'm Hungry" - Location-Based Food Recommendations
 A crowdsourced food discovery feature where users can find the best places to eat based on:

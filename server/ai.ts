@@ -168,6 +168,68 @@ export async function generateContentPost(
   }
 }
 
+export async function enrichGoatRankOptions(
+  title: string,
+  options: string[],
+  location?: string
+): Promise<Record<string, string>> {
+  const locationCtx = location ? ` in ${location}` : "";
+  const prompt = `You are Goatlist's Community Intelligence engine. For the GoatRank question "${title}"${locationCtx}, write one punchy, factual 1-sentence insight for each option using real-world knowledge, cultural context, and community sentiment. Be specific and interesting — not generic.
+
+Options:
+${options.map((o, i) => `${i + 1}. ${o}`).join("\n")}
+
+Respond ONLY with a valid JSON object. Keys = exact option names, values = insight strings. No markdown.`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-5",
+    messages: [{ role: "user", content: prompt }],
+    max_completion_tokens: 800,
+    response_format: { type: "json_object" },
+  });
+
+  const raw = response.choices[0]?.message?.content || "{}";
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+}
+
+export async function generateLocationInsights(
+  location: string,
+  battles: Array<{ title: string; options: string[]; leader: string }>
+): Promise<{ insights: Record<string, string>; locationSummary: string }> {
+  const battleSummary = battles
+    .map((b) => `- "${b.title}" — community leader: ${b.leader}`)
+    .join("\n");
+
+  const prompt = `You are Goatlist's Community Intelligence engine, synthesizing crowdsourced preference data from ${location}.
+
+Current top GoatRanks:
+${battleSummary}
+
+Respond ONLY with a valid JSON object with two keys:
+1. "locationSummary": A 1-2 sentence evocative description of ${location}'s food/culture identity based on these rankings.
+2. "insights": An object where each key is a battle title (exactly as given) and the value is a 1-sentence insight about why the community chose that leader.
+
+No markdown. JSON only.`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-5",
+    messages: [{ role: "user", content: prompt }],
+    max_completion_tokens: 600,
+    response_format: { type: "json_object" },
+  });
+
+  const raw = response.choices[0]?.message?.content || "{}";
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { insights: {}, locationSummary: "" };
+  }
+}
+
 export async function generateWelcomeMessage(persona: InfluencerPersona): Promise<string> {
   const welcomeMessages: Record<string, string[]> = {
     food_expert: [

@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertKitSchema, insertKitProductSchema, insertGoatRankSchema, insertRankOptionSchema, insertPostSchema, insertHungryLocalitySchema, insertHungryVenueSchema, insertHungryPowerRankSchema, insertHungryBallotSchema, insertVirtualInfluencerSchema, insertConversationSchema, insertMessageSchema } from "@shared/schema";
 import { fromError } from "zod-validation-error";
-import { generateInfluencerResponse, generateWelcomeMessage, generateRecommendationResponse, type InfluencerPersona, type ChatMessage, type ConversationContext } from "./ai";
+import { generateInfluencerResponse, generateWelcomeMessage, generateRecommendationResponse, enrichGoatRankOptions, generateLocationInsights, type InfluencerPersona, type ChatMessage, type ConversationContext } from "./ai";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -1238,6 +1238,40 @@ export async function registerRoutes(
     } catch (error: any) {
       console.error("Send message error:", error);
       res.status(500).json({ error: "Failed to send message", details: error.message });
+    }
+  });
+
+  // ========================================
+  // GOATRANKS AI ENRICHMENT
+  // ========================================
+
+  // Enrich a single GoatRank battle with AI-generated option insights
+  app.post("/api/ranks/enrich", async (req, res) => {
+    try {
+      const { title, options, location } = req.body;
+      if (!title || !Array.isArray(options)) {
+        return res.status(400).json({ error: "title and options[] are required" });
+      }
+      const insights = await enrichGoatRankOptions(title, options, location);
+      res.json({ insights });
+    } catch (error: any) {
+      console.error("Rank enrichment error:", error);
+      res.status(500).json({ error: "Failed to enrich rank options" });
+    }
+  });
+
+  // Generate location-level intelligence summary + per-battle insights
+  app.post("/api/ranks/location-insights", async (req, res) => {
+    try {
+      const { location, battles } = req.body;
+      if (!location || !Array.isArray(battles)) {
+        return res.status(400).json({ error: "location and battles[] are required" });
+      }
+      const result = await generateLocationInsights(location, battles);
+      res.json(result);
+    } catch (error: any) {
+      console.error("Location insights error:", error);
+      res.status(500).json({ error: "Failed to generate location insights" });
     }
   });
 
