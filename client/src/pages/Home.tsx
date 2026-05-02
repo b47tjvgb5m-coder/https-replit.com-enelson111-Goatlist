@@ -331,30 +331,45 @@ export default function Home() {
 
               {/* Category pills */}
               <div className="flex gap-2 overflow-x-auto scrollbar-hide mb-5 pb-1">
-                {["All", "Sports", "Tech", "Kitchen", "Fashion", "Music", "Food", "Beauty", "Travel", "Home"].map((cat) => (
-                  <button
-                    key={cat}
-                    className="flex-shrink-0 px-4 py-1.5 rounded-full text-sm font-medium border border-border hover:border-primary hover:text-primary transition-colors first:bg-foreground first:text-background first:border-foreground"
-                    data-testid={`battle-filter-${cat.toLowerCase()}`}
-                  >
-                    {cat}
-                  </button>
-                ))}
+                {BATTLE_CATEGORIES.map((cat) => {
+                  const isActive = battleCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      onClick={() => setBattleCategory(cat)}
+                      className={`flex-shrink-0 px-4 py-1.5 rounded-full text-sm font-medium border transition-colors ${
+                        isActive
+                          ? "bg-foreground text-background border-foreground"
+                          : "border-border hover:border-primary hover:text-primary"
+                      }`}
+                      data-testid={`battle-filter-${cat.toLowerCase()}`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Battle cards */}
               <div className="space-y-5">
-                {battles.map((battle, i) => (
+                {filteredBattles.map((battle, i) => (
                   <motion.div
                     key={battle.id}
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.07 }}
+                    transition={{ delay: i * 0.05 }}
                   >
                     <GoatBattle {...battle} />
                   </motion.div>
                 ))}
               </div>
+
+              {filteredBattles.length === 0 && (
+                <div className="text-center py-16 text-muted-foreground">
+                  <Swords className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                  <p className="font-medium">No battles in this category yet</p>
+                </div>
+              )}
 
               <div className="text-center py-8">
                 <Button variant="outline" size="sm" className="gap-2">
