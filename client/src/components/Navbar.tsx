@@ -23,8 +23,8 @@ export function Navbar() {
       <div className="container mx-auto px-4 h-20 flex items-center justify-between gap-4">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-3 group">
-          <div className="h-12 w-auto overflow-hidden group-hover:scale-105 transition-transform">
-             <img src={goatLogo} alt="Goatlist" className="w-full h-full object-contain dark:invert" />
+          <div className="h-[72px] w-auto overflow-hidden group-hover:scale-105 transition-transform">
+             <img src={goatLogo} alt="Goatlist" className="w-full h-full object-contain" />
           </div>
           <span className="font-heading font-bold text-2xl tracking-tighter text-foreground group-hover:text-primary transition-colors">
             Goatlist
