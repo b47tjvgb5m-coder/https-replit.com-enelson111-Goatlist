@@ -1,10 +1,12 @@
 import { useLocation } from "wouter";
+import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { Flame, TrendingUp, ShoppingBag, Trophy, FileText, ArrowRight, Loader2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useTrending } from "@/lib/hooks";
 import { battles, BATTLE_CATEGORIES, totalVotes } from "@/data/battles";
+import { currentUser } from "@/lib/mockData";
 
 const CATEGORY_COLORS: Record<string, string> = {
   Food: "bg-orange-500/10 text-orange-600 border-orange-200 dark:border-orange-800",
@@ -53,6 +55,23 @@ export function TrendingSection() {
             <TrendingUp className="w-2.5 h-2.5" /> Live
           </span>
         </div>
+        <Link href="/profile">
+          <button
+            className="flex items-center gap-2 rounded-full pl-2 pr-3 py-1 hover:bg-secondary/80 transition-colors group"
+            data-testid="button-trending-user-profile"
+            title={`@${currentUser.handle}`}
+          >
+            <Avatar className="h-7 w-7 border-2 border-border group-hover:ring-2 group-hover:ring-primary/40 transition-all">
+              <AvatarImage src={currentUser.avatar} alt={currentUser.name} />
+              <AvatarFallback className="text-[10px] font-bold">
+                {currentUser.name.split(" ").map(n => n[0]).join("")}
+              </AvatarFallback>
+            </Avatar>
+            <span className="text-xs font-semibold text-muted-foreground group-hover:text-foreground transition-colors hidden sm:block">
+              {currentUser.handle}
+            </span>
+          </button>
+        </Link>
       </div>
 
       {/* Trending cards — horizontal scroll */}
