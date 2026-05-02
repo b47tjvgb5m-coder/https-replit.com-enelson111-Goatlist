@@ -434,31 +434,71 @@ export default function Home() {
               className="fixed bottom-0 left-0 right-0 z-50 bg-background rounded-t-2xl border-t border-border shadow-2xl flex flex-col"
               style={{ maxWidth: 640, margin: "0 auto", maxHeight: "85vh" }}
             >
-              {/* Handle */}
-              <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
-                <div className="w-10 h-1 rounded-full bg-border" />
-              </div>
+              {/* ── LPR Hero Header ── */}
+              <div className="relative flex-shrink-0 overflow-hidden rounded-t-2xl bg-gradient-to-br from-gray-950 via-gray-900 to-black">
+                {/* Close button */}
+                <button
+                  onClick={() => setLprOpen(false)}
+                  className="absolute top-3 right-3 z-10 p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+                  data-testid="lpr-close-btn"
+                >
+                  <X className="w-4 h-4 text-white" />
+                </button>
 
-              {/* Modal header */}
-              <div className="flex items-center justify-between px-4 pb-3 border-b border-border flex-shrink-0">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center">
-                    <BarChart2 className="w-4 h-4 text-white" />
+                {/* Animated grid background */}
+                <div className="absolute inset-0 opacity-10"
+                  style={{ backgroundImage: "repeating-linear-gradient(0deg,transparent,transparent 24px,rgba(255,255,255,0.4) 24px,rgba(255,255,255,0.4) 25px),repeating-linear-gradient(90deg,transparent,transparent 24px,rgba(255,255,255,0.4) 24px,rgba(255,255,255,0.4) 25px)" }}
+                />
+
+                <div className="relative px-5 pt-5 pb-4">
+                  {/* LIVE badge */}
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="flex items-center gap-1.5 bg-red-500/90 text-white text-[10px] font-black tracking-widest px-2.5 py-1 rounded-full uppercase">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                      Live
+                    </span>
+                    <span className="text-white/40 text-[10px] tracking-widest uppercase">Power Rankings</span>
                   </div>
-                  <div>
-                    <h4 className="font-heading font-black text-base leading-tight">Live Power Rankings</h4>
-                    <p className="text-[11px] text-muted-foreground">
-                      {battleCategory === "All" ? "All Categories" : battleCategory} · {filteredBattles.length} GoatRanks
+
+                  {/* Main title */}
+                  <h2 className="font-heading font-black text-3xl text-white leading-tight tracking-tight mb-1">
+                    Community<br />
+                    <span className="bg-gradient-to-r from-yellow-400 via-orange-400 to-red-400 bg-clip-text text-transparent">
+                      Intelligence
+                    </span>
+                  </h2>
+
+                  {/* Subtitle */}
+                  <p className="text-white/60 text-xs leading-relaxed mb-4 max-w-[320px]">
+                    Crowdsourced preference data ranked in real-time — powering AI training, SEO, and location-aware discovery.
+                  </p>
+
+                  {/* Stats pills */}
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {[
+                      { label: "Total Votes", value: battles.reduce((s, b) => s + totalVotes(b), 0).toLocaleString() },
+                      { label: "Active Ranks", value: filteredBattles.length.toString() },
+                      { label: "Categories", value: battleCategory === "All" ? "10" : "1" },
+                    ].map((stat) => (
+                      <div key={stat.label} className="flex items-center gap-1.5 bg-white/10 rounded-lg px-3 py-1.5">
+                        <span className="text-white font-black text-sm tabular-nums">{stat.value}</span>
+                        <span className="text-white/50 text-[10px] uppercase tracking-wide">{stat.label}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Location layer teaser */}
+                  <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
+                    <MapPin className="w-3.5 h-3.5 text-yellow-400 flex-shrink-0" />
+                    <p className="text-white/60 text-[11px] leading-snug">
+                      <span className="text-yellow-400 font-semibold">Location layer coming</span>
+                      {" "}— e.g. <span className="text-white/80 italic">"Greatest Beaches in Cape Cod"</span> or <span className="text-white/80 italic">"Best BBQ in Austin"</span>. Searchable by place.
                     </p>
                   </div>
                 </div>
-                <button
-                  onClick={() => setLprOpen(false)}
-                  className="p-1.5 rounded-full hover:bg-secondary transition-colors"
-                  data-testid="lpr-close-btn"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+
+                {/* Bottom divider shimmer */}
+                <div className="h-px bg-gradient-to-r from-transparent via-yellow-400/60 to-transparent" />
               </div>
 
               {/* Scrollable leaderboard */}

@@ -11,6 +11,25 @@ export async function registerRoutes(
 ): Promise<Server> {
   
   // ========================================
+  // MOCK AUTH - Returns first DB user as "current user"
+  // ========================================
+  app.get("/api/users/me", async (req, res) => {
+    try {
+      // Return the first seeded user as the mock current user
+      const { db } = await import("./db");
+      const { users } = await import("@shared/schema");
+      const { desc } = await import("drizzle-orm");
+      const [user] = await db.select().from(users).orderBy(desc(users.createdAt)).limit(1);
+      if (!user) {
+        return res.status(404).json({ error: "No users found. Run /api/seed first." });
+      }
+      res.json(user);
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to get current user", details: error.message });
+    }
+  });
+
+  // ========================================
   // SEARCH ROUTES
   // ========================================
   
@@ -1233,6 +1252,18 @@ export async function registerRoutes(
         res.json({ message: "Database seeded successfully" });
       } catch (error: any) {
         console.error("Seed error:", error);
+        res.status(500).json({ error: error.message, stack: error.stack });
+      }
+    });
+
+    // Seed only virtual influencers (idempotent — skips existing handles)
+    app.post("/api/seed/influencers", async (req, res) => {
+      try {
+        const { seedInfluencers } = await import("./seed-influencers");
+        const result = await seedInfluencers();
+        res.json({ message: "Virtual influencers seeded", ...result });
+      } catch (error: any) {
+        console.error("Influencer seed error:", error);
         res.status(500).json({ error: error.message, stack: error.stack });
       }
     });

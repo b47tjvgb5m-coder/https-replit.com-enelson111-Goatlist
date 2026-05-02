@@ -53,8 +53,6 @@ interface Conversation {
   influencer?: VirtualInfluencer;
 }
 
-const MOCK_USER_ID = "user_1";
-
 const typeIcons: Record<string, typeof ChefHat> = {
   food_expert: ChefHat,
   product_curator: Package,
@@ -83,19 +81,26 @@ export default function Chat() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
 
+  // Fetch the real current user ID from the DB
+  const { data: currentUser } = useQuery<{ id: string; name: string; handle: string }>({
+    queryKey: ["/api/users/me"],
+  });
+  const currentUserId = currentUser?.id;
+
   const { data: influencers = [], isLoading: loadingInfluencers } = useQuery<VirtualInfluencer[]>({
     queryKey: ["/api/influencers"],
   });
 
-  const { data: conversations = [], isLoading: loadingConversations } = useQuery<Conversation[]>({
-    queryKey: ["/api/conversations", MOCK_USER_ID],
+  const { data: conversations = [] } = useQuery<Conversation[]>({
+    queryKey: ["/api/conversations", currentUserId],
     queryFn: async () => {
-      const res = await fetch(`/api/conversations?userId=${MOCK_USER_ID}`);
+      const res = await fetch(`/api/conversations?userId=${currentUserId}`);
       return res.json();
     },
+    enabled: !!currentUserId,
   });
 
-  const { data: activeConversation, isLoading: loadingConversation } = useQuery<Conversation>({
+  const { data: activeConversation } = useQuery<Conversation>({
     queryKey: ["/api/conversations", conversationId],
     queryFn: async () => {
       const res = await fetch(`/api/conversations/${conversationId}`);
@@ -110,7 +115,7 @@ export default function Chat() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId: MOCK_USER_ID,
+          userId: currentUserId,
           influencerId,
           context: {
             userLocation: { lat: 42.3601, lng: -71.0589, locality: "Boston" },
@@ -131,7 +136,7 @@ export default function Chat() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId: MOCK_USER_ID,
+          userId: currentUserId,
           content,
         }),
       });
