@@ -12,7 +12,7 @@ import {
 import {
   ArrowLeft, Heart, Share2, ShoppingCart, ExternalLink,
   Sparkles, Zap, Package, CheckCircle2, ShieldCheck,
-  Truck, Star, X, CreditCard
+  Truck, Star, X, CreditCard, ShoppingBasket, Plus, Check
 } from "lucide-react";
 import { Link } from "wouter";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
@@ -220,8 +220,22 @@ export default function KitDetail() {
   const kitId = params?.id;
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [liked, setLiked] = useState(false);
+  const [basket, setBasket] = useState<Set<string>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  const toggleBasket = (productId: string, productName: string) => {
+    setBasket(prev => {
+      const next = new Set(prev);
+      if (next.has(productId)) {
+        next.delete(productId);
+      } else {
+        next.add(productId);
+        toast({ title: "Added to basket", description: productName, duration: 1500 });
+      }
+      return next;
+    });
+  };
 
   const { data: kit, isLoading, isError } = useQuery({
     queryKey: [`/api/kits/${kitId}`],
@@ -407,71 +421,125 @@ export default function KitDetail() {
 
         {/* Products */}
         <div className="mb-8">
-          <h2 className="text-2xl font-heading font-bold mb-6 flex items-center gap-2">
-            Products in this Kit
-            <Badge variant="secondary">{products.length}</Badge>
-          </h2>
+          {/* Full Kit purchase banner */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 p-4 rounded-2xl bg-gradient-to-r from-primary/10 to-orange-500/10 border border-primary/20">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center flex-shrink-0">
+                <ShoppingCart className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <h2 className="font-heading font-bold text-lg leading-tight flex flex-wrap items-center gap-2">
+                  Products in this Kit
+                  <Badge variant="secondary">{products.length}</Badge>
+                  {basket.size > 0 && (
+                    <Badge className="bg-primary text-white gap-1">
+                      <ShoppingBasket className="w-3 h-3" />{basket.size} in basket
+                    </Badge>
+                  )}
+                </h2>
+                <p className="text-sm text-muted-foreground">Add individual items or buy all at once for 2× REKO</p>
+              </div>
+            </div>
+            <Button
+              onClick={() => setCheckoutOpen(true)}
+              className="bg-primary hover:bg-primary/90 text-white gap-2 rounded-xl px-5 h-11 font-bold shadow-md shadow-primary/20 flex-shrink-0 w-full sm:w-auto"
+              data-testid="button-buy-full-kit-banner"
+            >
+              <Zap className="w-4 h-4" />
+              Purchase full GoatKit · 2× REKO
+            </Button>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {products.map((product: any, i: number) => (
-              <motion.div
-                key={product.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.08 }}
-                className="group bg-card border border-border rounded-xl overflow-hidden hover:shadow-lg transition-all flex flex-col"
-              >
-                {/* Product image */}
-                <div className="aspect-square relative bg-secondary/30 overflow-hidden flex items-center justify-center">
-                  {product.image ? (
-                    <img src={product.image} alt={product.name}
-                      className="w-full h-full object-contain p-4 group-hover:scale-105 transition-transform duration-500" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                      <Package className="w-16 h-16 text-muted-foreground/30" />
-                    </div>
-                  )}
-                  {/* REKO badge */}
-                  {product.rekoReward > 0 && (
-                    <div className="absolute top-3 right-3 bg-black/80 backdrop-blur text-white text-xs font-bold px-2 py-1 rounded-md flex items-center gap-1">
-                      <img src={rekoIcon} className="w-3 h-3" />+{product.rekoReward}
-                    </div>
-                  )}
-                  {/* ASIN badge */}
-                  {product.asin && (
-                    <div className="absolute top-3 left-3 bg-orange-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
-                      Amazon
-                    </div>
-                  )}
-                </div>
-
-                <div className="p-4 flex flex-col flex-grow">
-                  {product.brand && (
-                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-1">{product.brand}</p>
-                  )}
-                  <h3 className="font-heading font-bold text-base mb-2 line-clamp-2 group-hover:text-primary transition-colors">
-                    {product.name}
-                  </h3>
-                  {product.description && (
-                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2 flex-grow">{product.description}</p>
-                  )}
-
-                  <div className="flex items-center justify-between pt-3 border-t border-border mt-auto">
-                    <span className="font-bold text-lg">${((product.price || 0) / 100).toFixed(2)}</span>
-                    <a
-                      href={product.productLink || `https://amazon.com/s?k=${encodeURIComponent(product.name)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={e => e.stopPropagation()}
-                    >
-                      <Button size="sm" className="gap-1.5 rounded-full bg-orange-500 hover:bg-orange-600 text-white border-none"
-                        data-testid={`button-buy-product-${i}`}>
-                        Amazon <ExternalLink className="w-3 h-3" />
-                      </Button>
-                    </a>
+            {products.map((product: any, i: number) => {
+              const inBasket = basket.has(product.id);
+              return (
+                <motion.div
+                  key={product.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: Math.min(i * 0.05, 0.4) }}
+                  className={`group bg-card border rounded-xl overflow-hidden hover:shadow-lg transition-all flex flex-col ${inBasket ? "border-primary/50 ring-1 ring-primary/30" : "border-border"}`}
+                >
+                  {/* Product image */}
+                  <div className="aspect-square relative bg-secondary/30 overflow-hidden flex items-center justify-center">
+                    {product.image ? (
+                      <img src={product.image} alt={product.name}
+                        className="w-full h-full object-contain p-4 group-hover:scale-105 transition-transform duration-500" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Package className="w-16 h-16 text-muted-foreground/30" />
+                      </div>
+                    )}
+                    {/* In-basket indicator */}
+                    {inBasket && (
+                      <div className="absolute inset-0 bg-primary/10 flex items-center justify-center pointer-events-none">
+                        <div className="bg-primary text-white rounded-full p-2">
+                          <Check className="w-5 h-5" />
+                        </div>
+                      </div>
+                    )}
+                    {/* REKO badge */}
+                    {product.rekoReward > 0 && (
+                      <div className="absolute top-3 right-3 bg-black/80 backdrop-blur text-white text-xs font-bold px-2 py-1 rounded-md flex items-center gap-1">
+                        <img src={rekoIcon} className="w-3 h-3" />+{product.rekoReward}
+                      </div>
+                    )}
+                    {/* ASIN badge */}
+                    {product.asin && (
+                      <div className="absolute top-3 left-3 bg-orange-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                        Amazon
+                      </div>
+                    )}
                   </div>
-                </div>
-              </motion.div>
-            ))}
+
+                  <div className="p-4 flex flex-col flex-grow">
+                    {product.brand && (
+                      <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-1">{product.brand}</p>
+                    )}
+                    <h3 className="font-heading font-bold text-base mb-2 line-clamp-2 group-hover:text-primary transition-colors">
+                      {product.name}
+                    </h3>
+                    {product.description && (
+                      <p className="text-sm text-muted-foreground mb-3 line-clamp-2 flex-grow">{product.description}</p>
+                    )}
+
+                    <div className="pt-3 border-t border-border mt-auto space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-lg">${((product.price || 0) / 100).toFixed(2)}</span>
+                        <a
+                          href={product.productLink || `https://amazon.com/s?k=${encodeURIComponent(product.name)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={e => e.stopPropagation()}
+                        >
+                          <Button size="sm" variant="ghost" className="gap-1 text-orange-500 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950/20 px-2 h-7 text-xs"
+                            data-testid={`button-amazon-product-${i}`}>
+                            Amazon <ExternalLink className="w-3 h-3" />
+                          </Button>
+                        </a>
+                      </div>
+                      <Button
+                        size="sm"
+                        className={`w-full gap-2 rounded-lg h-9 font-semibold transition-all ${
+                          inBasket
+                            ? "bg-primary/10 text-primary border border-primary/30 hover:bg-primary/20"
+                            : "bg-foreground text-background hover:bg-foreground/90"
+                        }`}
+                        onClick={() => toggleBasket(product.id, product.name)}
+                        data-testid={`button-add-basket-${i}`}
+                      >
+                        {inBasket ? (
+                          <><Check className="w-3.5 h-3.5" /> In Basket</>
+                        ) : (
+                          <><Plus className="w-3.5 h-3.5" /> Add to Basket</>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </main>
