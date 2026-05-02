@@ -105,10 +105,19 @@ const battles = [
   { id: "battle-54", category: "Home",    title: "Best Bed Sheets?",           options: [{ id: "b54a", name: "Brooklinen Luxe",     votes: 278 }, { id: "b54b", name: "Parachute Percale",    votes: 256 }, { id: "b54c", name: "Ettitude Bamboo",      votes: 189 }, { id: "b54d", name: "Boll & Branch",        votes: 212 }] },
 ];
 
+const BATTLE_CATEGORIES = ["All", "Sports", "Tech", "Kitchen", "Fashion", "Music", "Food", "Beauty", "Travel", "Home"] as const;
+
+const totalVotes = (b: typeof battles[number]) => b.options.reduce((s, o) => s + o.votes, 0);
+
 export default function Home() {
   const [activeTab, setActiveTab] = useState<Tab>("goatnow");
+  const [battleCategory, setBattleCategory] = useState<string>("All");
   const { data: kits, isLoading: kitsLoading } = useKits();
   const { data: feed, isLoading: feedLoading } = useFeed();
+
+  const filteredBattles = (battleCategory === "All" ? battles : battles.filter((b) => b.category === battleCategory))
+    .slice()
+    .sort((a, b) => totalVotes(b) - totalVotes(a));
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
