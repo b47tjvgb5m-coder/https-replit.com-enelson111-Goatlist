@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { ShoppingBag, Menu, X, MessageCircle, Keyboard } from "lucide-react";
+import { ShoppingBag, Menu, X, MessageCircle, Keyboard, MessageSquarePlus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { currentUser } from "@/lib/mockData";
@@ -10,10 +10,12 @@ import { CreateDialog } from "./CreateDialog";
 import { ThemeToggle } from "./ThemeToggle";
 import { SearchBar } from "./SearchBar";
 import { KeyboardShortcutsModal } from "./KeyboardShortcutsModal";
+import { FeedbackModal } from "./FeedbackModal";
 
 export function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b-2 border-border bg-background">
@@ -44,6 +46,18 @@ export function Navbar() {
             <img src={rekoIcon} alt="REKO" className="w-5 h-5" />
             <span className="font-mono font-bold text-sm">{currentUser.rekoBalance} REKO</span>
           </div>
+
+          {/* Feedback Button */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hidden md:flex relative hover:bg-primary/10 hover:text-primary"
+            onClick={() => setFeedbackOpen(true)}
+            title="Share feedback"
+            data-testid="button-feedback"
+          >
+            <MessageSquarePlus className="h-5 w-5" />
+          </Button>
 
           {/* Keyboard Shortcuts hint */}
           <Button
@@ -89,6 +103,7 @@ export function Navbar() {
       </div>
 
       <KeyboardShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
 
       {/* Mobile Menu */}
       {isMenuOpen && (

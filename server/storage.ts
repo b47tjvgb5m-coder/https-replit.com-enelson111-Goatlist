@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Kit, type InsertKit, type KitProduct, type InsertKitProduct, type GoatRank, type InsertGoatRank, type RankOption, type InsertRankOption, type UserVote, type InsertUserVote, type Post, type InsertPost, type RekoTransaction, type InsertRekoTransaction, type HungryLocality, type InsertHungryLocality, type HungryVenue, type InsertHungryVenue, type HungryPowerRank, type InsertHungryPowerRank, type HungryBallot, type InsertHungryBallot, type HungryRekoShare, type InsertHungryRekoShare, type HungryExternalCache, type VirtualInfluencer, type InsertVirtualInfluencer, type Conversation, type InsertConversation, type Message, type InsertMessage, type InfluencerContent, type InsertInfluencerContent, users, kits, kitProducts, goatRanks, rankOptions, userVotes, posts, rekoTransactions, hungryLocalities, hungryVenues, hungryPowerRanks, hungryBallots, hungryVenueScores, hungryRekoShares, hungryExternalCache, virtualInfluencers, conversations, messages, influencerContent } from "@shared/schema";
+import { type User, type InsertUser, type Kit, type InsertKit, type KitProduct, type InsertKitProduct, type GoatRank, type InsertGoatRank, type RankOption, type InsertRankOption, type UserVote, type InsertUserVote, type Post, type InsertPost, type RekoTransaction, type InsertRekoTransaction, type HungryLocality, type InsertHungryLocality, type HungryVenue, type InsertHungryVenue, type HungryPowerRank, type InsertHungryPowerRank, type HungryBallot, type InsertHungryBallot, type HungryRekoShare, type InsertHungryRekoShare, type HungryExternalCache, type VirtualInfluencer, type InsertVirtualInfluencer, type Conversation, type InsertConversation, type Message, type InsertMessage, type InfluencerContent, type InsertInfluencerContent, type Feedback, type InsertFeedback, users, kits, kitProducts, goatRanks, rankOptions, userVotes, posts, rekoTransactions, hungryLocalities, hungryVenues, hungryPowerRanks, hungryBallots, hungryVenueScores, hungryRekoShares, hungryExternalCache, virtualInfluencers, conversations, messages, influencerContent, feedback } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql } from "drizzle-orm";
 
@@ -104,6 +104,10 @@ export interface IStorage {
   // Influencer Content operations
   getInfluencerContent(influencerId: string, limit?: number): Promise<InfluencerContent[]>;
   createInfluencerContent(content: InsertInfluencerContent): Promise<InfluencerContent>;
+
+  // Feedback operations
+  createFeedback(item: InsertFeedback): Promise<Feedback>;
+  getFeedback(limit?: number): Promise<Feedback[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -919,6 +923,16 @@ export class DatabaseStorage implements IStorage {
       .limit(5);
 
     return { kits: trendingKits, ranks: trendingRanks, posts: trendingPosts };
+  }
+
+  // Feedback operations
+  async createFeedback(item: InsertFeedback): Promise<Feedback> {
+    const [row] = await db.insert(feedback).values(item).returning();
+    return row;
+  }
+
+  async getFeedback(limit = 50): Promise<Feedback[]> {
+    return db.select().from(feedback).orderBy(desc(feedback.createdAt)).limit(limit);
   }
 }
 

@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertKitSchema, insertKitProductSchema, insertGoatRankSchema, insertRankOptionSchema, insertPostSchema, insertHungryLocalitySchema, insertHungryVenueSchema, insertHungryPowerRankSchema, insertHungryBallotSchema, insertVirtualInfluencerSchema, insertConversationSchema, insertMessageSchema } from "@shared/schema";
+import { insertKitSchema, insertKitProductSchema, insertGoatRankSchema, insertRankOptionSchema, insertPostSchema, insertHungryLocalitySchema, insertHungryVenueSchema, insertHungryPowerRankSchema, insertHungryBallotSchema, insertVirtualInfluencerSchema, insertConversationSchema, insertMessageSchema, insertFeedbackSchema } from "@shared/schema";
 import { fromError } from "zod-validation-error";
 import { generateInfluencerResponse, generateWelcomeMessage, generateRecommendationResponse, enrichGoatRankOptions, generateLocationInsights, type InfluencerPersona, type ChatMessage, type ConversationContext } from "./ai";
 
@@ -1285,6 +1285,35 @@ export async function registerRoutes(
     } catch (error: any) {
       console.error("Location insights error:", error);
       res.status(500).json({ error: "Failed to generate location insights" });
+    }
+  });
+
+  // ========================================
+  // FEEDBACK ROUTES
+  // ========================================
+
+  // Submit feedback
+  app.post("/api/feedback", async (req, res) => {
+    try {
+      const parsed = insertFeedbackSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: fromError(parsed.error).toString() });
+      }
+      const item = await storage.createFeedback(parsed.data);
+      res.status(201).json(item);
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to submit feedback", details: error.message });
+    }
+  });
+
+  // Get all feedback (admin/debug)
+  app.get("/api/feedback", async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const items = await storage.getFeedback(limit);
+      res.json(items);
+    } catch (error: any) {
+      res.status(500).json({ error: "Failed to get feedback", details: error.message });
     }
   });
 

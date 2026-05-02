@@ -389,3 +389,24 @@ export const insertInfluencerContentSchema = createInsertSchema(influencerConten
 });
 export type InsertInfluencerContent = z.infer<typeof insertInfluencerContentSchema>;
 export type InfluencerContent = typeof influencerContent.$inferSelect;
+
+// Feedback Table
+export const feedback = pgTable("feedback", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  type: text("type").notNull(), // 'bug' | 'feature' | 'general'
+  subject: text("subject").notNull(),
+  description: text("description").notNull(),
+  rating: integer("rating"), // 1-5, optional
+  email: text("email"), // optional contact email
+  page: text("page"), // which page/route the feedback came from
+  status: text("status").notNull().default("open"), // 'open' | 'in_review' | 'resolved'
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertFeedbackSchema = createInsertSchema(feedback).omit({
+  id: true,
+  createdAt: true,
+  status: true,
+});
+export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
+export type Feedback = typeof feedback.$inferSelect;

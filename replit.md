@@ -101,6 +101,19 @@ Preferred communication style: Simple, everyday language.
 
 **Data Export**: XLSX package for spreadsheet generation and data exports.
 
+## Recent Additions
+
+### Social Share Button (`client/src/components/ShareButton.tsx`)
+- Reusable animated popover with X (Twitter), Facebook, WhatsApp, LinkedIn, Copy Link, and native share (mobile)
+- Wired into `FeedCard` (action bar), `KitCard` (footer), and `GoatBattle` (footer next to REKO callout)
+- Closes on outside click; copy link shows a checkmark + toast confirmation
+
+### User Feedback Form (`client/src/components/FeedbackModal.tsx`)
+- Animated modal with 3 types: Bug Report, Feature Request, General Feedback
+- Fields: type selector, subject, description (1000 char), 1–5 star rating, optional email, page auto-detected
+- Backend: `feedback` table in PostgreSQL, `POST /api/feedback` (create) + `GET /api/feedback` (list)
+- Accessible via the `MessageSquarePlus` icon in the Navbar (desktop); submissions persist to DB with `status: open`
+
 ## Completed Features
 
 ### GoatRanks Location Layer
