@@ -51,6 +51,19 @@ export async function registerRoutes(
   });
 
   // ========================================
+  // TRENDING ROUTE
+  // ========================================
+  app.get("/api/trending", async (req, res) => {
+    try {
+      const data = await storage.getTrending();
+      res.json(data);
+    } catch (error: any) {
+      console.error("Trending error:", error);
+      res.status(500).json({ error: "Failed to fetch trending data", details: error.message });
+    }
+  });
+
+  // ========================================
   // KITS ROUTES
   // ========================================
   

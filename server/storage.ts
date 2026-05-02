@@ -78,6 +78,13 @@ export interface IStorage {
   findNearestLocality(lat: number, lng: number): Promise<HungryLocality | undefined>;
   getRecommendations(lat: number, lng: number, cuisine: string, priceTier?: string): Promise<any>;
 
+  // Trending operations
+  getTrending(): Promise<{
+    kits: any[];
+    ranks: any[];
+    posts: any[];
+  }>;
+
   // Virtual Influencer operations
   getVirtualInfluencers(type?: string): Promise<VirtualInfluencer[]>;
   getVirtualInfluencer(id: string): Promise<VirtualInfluencer | undefined>;
@@ -858,6 +865,60 @@ export class DatabaseStorage implements IStorage {
   async createInfluencerContent(content: InsertInfluencerContent): Promise<InfluencerContent> {
     const [created] = await db.insert(influencerContent).values(content).returning();
     return created;
+  }
+
+  async getTrending(): Promise<{ kits: any[]; ranks: any[]; posts: any[] }> {
+    const trendingKits = await db
+      .select({
+        id: kits.id,
+        title: kits.title,
+        category: kits.category,
+        likes: kits.likes,
+        creator: {
+          id: users.id,
+          name: users.name,
+          handle: users.handle,
+          avatar: users.avatar,
+        },
+      })
+      .from(kits)
+      .leftJoin(users, eq(kits.creatorId, users.id))
+      .orderBy(desc(kits.likes))
+      .limit(5);
+
+    const trendingRanks = await db
+      .select({
+        id: goatRanks.id,
+        title: goatRanks.title,
+        image: goatRanks.image,
+        totalVotes: sql<number>`COALESCE(SUM(${rankOptions.votes}), 0)`,
+      })
+      .from(goatRanks)
+      .leftJoin(rankOptions, eq(rankOptions.rankId, goatRanks.id))
+      .groupBy(goatRanks.id, goatRanks.title, goatRanks.image)
+      .orderBy(desc(sql`COALESCE(SUM(${rankOptions.votes}), 0)`))
+      .limit(5);
+
+    const trendingPosts = await db
+      .select({
+        id: posts.id,
+        content: posts.content,
+        type: posts.type,
+        likes: posts.likes,
+        comments: posts.comments,
+        author: {
+          id: users.id,
+          name: users.name,
+          handle: users.handle,
+          avatar: users.avatar,
+        },
+      })
+      .from(posts)
+      .leftJoin(users, eq(posts.userId, users.id))
+      .orderBy(desc(sql`${posts.likes} + ${posts.comments}`))
+      .limit(5);
+
+    return { kits: trendingKits, ranks: trendingRanks, posts: trendingPosts };
   }
 }
 

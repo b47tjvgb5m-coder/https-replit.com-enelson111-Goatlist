@@ -154,6 +154,16 @@ export async function fetchUser(id: string): Promise<Omit<User, "password">> {
   return response.json();
 }
 
+export async function fetchTrending(): Promise<{
+  kits: any[];
+  ranks: any[];
+  posts: any[];
+}> {
+  const response = await fetch(`${API_URL}/trending`);
+  if (!response.ok) throw new Error("Failed to fetch trending");
+  return response.json();
+}
+
 export async function fetchUserTransactions(
   userId: string,
   limit = 50

@@ -114,6 +114,14 @@ export function useUser(id: string) {
   });
 }
 
+export function useTrending() {
+  return useQuery({
+    queryKey: ["trending"],
+    queryFn: () => api.fetchTrending(),
+    staleTime: 60000,
+  });
+}
+
 export function useUserTransactions(userId: string, limit?: number) {
   return useQuery({
     queryKey: ["transactions", userId, limit],

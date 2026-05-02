@@ -3,6 +3,7 @@ import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "wouter";
 import { useKits, useFeed } from "@/lib/hooks";
+import { TrendingSection } from "@/components/TrendingSection";
 import { KitCard } from "@/components/KitCard";
 import { FeedCard } from "@/components/FeedCard";
 import { GoatBattle } from "@/components/GoatBattle";
@@ -196,6 +197,9 @@ export default function Home() {
                       </Link>
                     ))}
               </div>
+
+              {/* Trending Section */}
+              <TrendingSection />
 
               {/* Feed */}
               <div className="px-0 py-2">
