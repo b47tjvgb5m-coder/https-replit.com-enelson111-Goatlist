@@ -404,18 +404,18 @@ export default function Home() {
       </AnimatePresence>
 
       {/* Footer (desktop only) */}
-      <footer className="bg-black text-white py-8 hidden md:block mt-16">
+      <footer className="bg-foreground text-background py-8 hidden md:block mt-16">
         <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4">
           <div className="font-heading font-bold text-xl tracking-tight">GOATLIST</div>
           <div className="flex items-center gap-5">
-            <Link href="/whitepaper" className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors">
+            <Link href="/whitepaper" className="flex items-center gap-1.5 text-sm opacity-60 hover:opacity-100 transition-opacity">
               <FileText className="w-3.5 h-3.5" /> Whitepaper
             </Link>
-            <Link href="/deck" className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors">
+            <Link href="/deck" className="flex items-center gap-1.5 text-sm opacity-60 hover:opacity-100 transition-opacity">
               <Play className="w-3.5 h-3.5" /> Deck
             </Link>
           </div>
-          <div className="text-xs text-gray-500">© 2025 Goatlist. All rights reserved.</div>
+          <div className="text-xs opacity-40">© 2025 Goatlist. All rights reserved.</div>
         </div>
       </footer>
 
