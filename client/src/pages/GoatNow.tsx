@@ -463,22 +463,22 @@ export function GoatNowContent() {
             className="px-4 py-4 max-w-sm mx-auto"
           >
             {/* Header */}
-            <div className="flex items-center gap-2 mb-4 px-1">
-              <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center flex-shrink-0">
-                <Tv className="w-4 h-4 text-purple-500" />
+            <div className="mb-3 px-1">
+              <div className="flex items-center gap-2 mb-1">
+                <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center flex-shrink-0">
+                  <Tv className="w-4 h-4 text-purple-500" />
+                </div>
+                <h2 className="font-heading font-bold text-lg leading-tight flex-1">GoatNow</h2>
+                {totalPages > 1 && (
+                  <span className="text-xs text-muted-foreground font-mono flex-shrink-0">
+                    {page + 1} / {totalPages}
+                  </span>
+                )}
               </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="font-heading font-bold text-lg leading-tight">GoatNow</h2>
-                <p className="text-xs text-muted-foreground italic leading-snug">
-                  Need a show? New pod? Beach read?{" "}
-                  <span className="not-italic font-medium text-foreground/70">Find the latest Rekos from your Tribe here.</span>
-                </p>
-              </div>
-              {totalPages > 1 && (
-                <span className="text-xs text-muted-foreground font-mono flex-shrink-0">
-                  {page + 1} / {totalPages}
-                </span>
-              )}
+              <p className="text-xs text-muted-foreground italic leading-snug">
+                Need a show? New pod? Beach read?{" "}
+                <span className="not-italic font-medium text-foreground/70">Find the latest Rekos from your Tribe here.</span>
+              </p>
             </div>
 
             {/* 3×4 grid */}
