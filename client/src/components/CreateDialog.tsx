@@ -79,7 +79,7 @@ export function CreateDialog() {
   }, []);
 
   // GoatRank state
-  const [rankOptions, setRankOptions] = useState(["", ""]);
+  const [rankOptions, setRankOptions] = useState(["", "", "", ""]);
 
   // GoatKit state
   const [kitItems, setKitItems] = useState<{ name: string; link: string }[]>([{ name: "", link: "" }]);
@@ -142,7 +142,7 @@ export function CreateDialog() {
   const removeTag = (tag: string) => setPostTags(postTags.filter(t => t !== tag));
 
   const addRankOption = () => {
-    if (rankOptions.length < 5) setRankOptions([...rankOptions, ""]);
+    if (rankOptions.length < 7) setRankOptions([...rankOptions, ""]);
   };
   const addKitItem = () => {
     if (kitItems.length < 10) setKitItems([...kitItems, { name: "", link: "" }]);
@@ -274,13 +274,13 @@ export function CreateDialog() {
                       <Input placeholder="e.g. Best Pizza in NYC" data-testid="input-rank-title" />
                     </div>
                     <div className="space-y-2">
-                      <Label>Options <span className="text-muted-foreground text-xs">(min 2)</span></Label>
+                      <Label>Options <span className="text-muted-foreground text-xs">(minimum 4)</span></Label>
                       {rankOptions.map((opt, idx) => (
                         <Input key={idx} placeholder={`Option ${idx + 1}`} value={opt}
                           data-testid={`input-rank-option-${idx}`}
                           onChange={e => { const n = [...rankOptions]; n[idx] = e.target.value; setRankOptions(n); }} />
                       ))}
-                      {rankOptions.length < 5 && (
+                      {rankOptions.length < 7 && (
                         <Button variant="outline" size="sm" onClick={addRankOption} className="w-full border-dashed">
                           <Plus className="w-4 h-4 mr-2" /> Add Option
                         </Button>
