@@ -1,5 +1,6 @@
 import { Link } from "wouter";
-import { ShoppingBag, Menu, X, MessageCircle, Keyboard, MessageSquarePlus } from "lucide-react";
+import { ShoppingBag, Menu, X, MessageCircle, Keyboard, MessageSquarePlus, MessageSquare } from "lucide-react";
+import { mockConversations } from "@/lib/mockData";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { currentUser } from "@/lib/mockData";
@@ -73,6 +74,23 @@ export function Navbar() {
 
           {/* Theme Toggle */}
           <ThemeToggle />
+
+          {/* Direct Messages */}
+          {(() => {
+            const unread = mockConversations.reduce((n, c) => n + c.unreadCount, 0);
+            return (
+              <Link href="/messages">
+                <Button variant="ghost" size="icon" className="relative hover:bg-primary/10 hover:text-primary" data-testid="nav-messages">
+                  <MessageSquare className="h-5 w-5" />
+                  {unread > 0 && (
+                    <span className="absolute top-1 right-1 h-4 w-4 bg-primary text-primary-foreground text-[9px] font-bold rounded-full flex items-center justify-center">
+                      {unread}
+                    </span>
+                  )}
+                </Button>
+              </Link>
+            );
+          })()}
 
           {/* Chat with AI */}
           <Link href="/chat">

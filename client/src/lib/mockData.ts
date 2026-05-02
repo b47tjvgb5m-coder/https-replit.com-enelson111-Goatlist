@@ -247,3 +247,102 @@ export const feedItems: FeedItem[] = [
     comments: 230,
   }
 ];
+
+// ─── Messaging ────────────────────────────────────────────────────────────────
+export interface DMMessage {
+  id: string;
+  senderId: string; // 'me' or participant id
+  content: string;
+  timestamp: string;
+  read: boolean;
+}
+
+export type ConvoStatus = 'accepted' | 'pending_received' | 'pending_sent';
+
+export interface DMConversation {
+  id: string;
+  participant: TribeMember;
+  messages: DMMessage[];
+  status: ConvoStatus;
+  lastMessageAt: string;
+  unreadCount: number;
+}
+
+export interface PublicComment {
+  id: string;
+  author: { name: string; handle: string; avatar: string };
+  content: string;
+  timestamp: string;
+  likes: number;
+}
+
+export const mockConversations: DMConversation[] = [
+  {
+    id: 'dm1',
+    participant: { id: 'tm2', name: 'Sarah Chen', handle: '@sarahcooks', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face', specialty: 'Nutrition & Food', bio: 'Michelin-trained chef turned creator.', kitsCount: 14, followersCount: '890K', isVerified: true },
+    status: 'accepted',
+    lastMessageAt: '2m ago',
+    unreadCount: 2,
+    messages: [
+      { id: 'm1', senderId: 'tm2', content: 'Hey Alex! Love what you\'ve been posting lately 🔥', timestamp: '10:02 AM', read: true },
+      { id: 'm2', senderId: 'me', content: 'Thank you Sarah! Your morning routine kit is insane btw — ordered the Glow Recipe drops', timestamp: '10:05 AM', read: true },
+      { id: 'm3', senderId: 'tm2', content: 'Omg yes!! You won\'t regret it. I\'ve been using it for 6 months. Also, are you going to the creator summit next month?', timestamp: '10:08 AM', read: true },
+      { id: 'm4', senderId: 'me', content: 'Thinking about it! Is it worth the trip from NYC?', timestamp: '10:12 AM', read: true },
+      { id: 'm5', senderId: 'tm2', content: 'Absolutely. Last year\'s was incredible. DM me and I\'ll send you the early bird link 🙌', timestamp: '10:14 AM', read: false },
+      { id: 'm6', senderId: 'tm2', content: 'Also just dropped a new Kit — 5 products that changed my skin. Check it out!', timestamp: '2m ago', read: false },
+    ],
+  },
+  {
+    id: 'dm2',
+    participant: { id: 'tm4', name: 'Coach Mav', handle: '@mavfitness', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=MavFitness&backgroundColor=b6e3f4', specialty: 'Strength Training', bio: 'NSCA certified trainer.', kitsCount: 11, followersCount: '340K' },
+    status: 'accepted',
+    lastMessageAt: '1h ago',
+    unreadCount: 0,
+    messages: [
+      { id: 'm7', senderId: 'me', content: 'Coach — that squat form video you posted is exactly what I needed. Game changer', timestamp: 'Yesterday 6:30 PM', read: true },
+      { id: 'm8', senderId: 'tm4', content: 'Glad it helped! Most people skip the hip hinge cue entirely. What\'s your current program?', timestamp: 'Yesterday 7:15 PM', read: true },
+      { id: 'm9', senderId: 'me', content: '5/3/1 but I think I\'m stalling on deadlift. Any advice?', timestamp: 'Yesterday 7:18 PM', read: true },
+      { id: 'm10', senderId: 'tm4', content: 'Classic 5/3/1 plateau. Try adding Romanian DLs as your main accessory — 4x8 at 60% of your max. Give it 4 weeks.', timestamp: '1h ago', read: true },
+    ],
+  },
+  {
+    id: 'dm3',
+    participant: { id: 'tm1', name: 'Jordan Spieth', handle: '@jordanspieth', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face', specialty: 'Sports', bio: 'Pro golfer & fitness advocate.', kitsCount: 8, followersCount: '2.3M', isVerified: true },
+    status: 'pending_received',
+    lastMessageAt: '3h ago',
+    unreadCount: 1,
+    messages: [
+      { id: 'm11', senderId: 'tm1', content: 'Hey Alex — big fan of your GoatRanks content. Would love to collab on a sports kit together. Let me know if you\'re open to it!', timestamp: '3h ago', read: false },
+    ],
+  },
+  {
+    id: 'dm4',
+    participant: { id: 'tm6', name: 'Jules Passport', handle: '@julespassport', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=JulesPassport&backgroundColor=ffd5dc', specialty: 'Travel', bio: '64 countries. Budget hacks, visa tips, hidden gems.', kitsCount: 19, followersCount: '560K' },
+    status: 'pending_sent',
+    lastMessageAt: '5h ago',
+    unreadCount: 0,
+    messages: [
+      { id: 'm12', senderId: 'me', content: 'Jules! Your Tokyo guide saved my entire trip last spring. Working on a travel kit myself and would love your input on what to include. Any chance you\'d take a look?', timestamp: '5h ago', read: false },
+    ],
+  },
+];
+
+export const mockPublicComments: Record<string, PublicComment[]> = {
+  f1: [
+    { id: 'c1', author: { name: 'Reel Rex', handle: '@reelrex', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=ReelRex&backgroundColor=ffdfbf' }, content: 'Scorsese for me, no question. Goodfellas alone is a masterclass.', timestamp: '1h ago', likes: 34 },
+    { id: 'c2', author: { name: 'Dev Diana', handle: '@devdiana', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevDiana&backgroundColor=d1f4d0' }, content: 'Nolan changed filmmaking with Inception. Interstellar still lives in my head rent-free.', timestamp: '2h ago', likes: 21 },
+    { id: 'c3', author: { name: 'Jules Passport', handle: '@julespassport', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=JulesPassport&backgroundColor=ffd5dc' }, content: 'Tarantino is the most ORIGINAL of the three. Dialogue alone is unmatched.', timestamp: '2h ago', likes: 18 },
+  ],
+  f2: [
+    { id: 'c4', author: { name: 'Zen Priya', handle: '@zenpriya', avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop&crop=face' }, content: 'Just ordered from this kit! Can\'t wait for the serum to arrive 🧴', timestamp: '3h ago', likes: 12 },
+    { id: 'c5', author: { name: 'Olivia Runs', handle: '@oliviaruns', avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face' }, content: 'I\'ve been using the face mist for 2 weeks and my skin is literally glowing now', timestamp: '4h ago', likes: 28 },
+  ],
+  f3: [
+    { id: 'c6', author: { name: 'Liam Lifts', handle: '@liamlifts', avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face' }, content: 'Pull day here! Finishing with 200 face pulls because @mavfitness told me to 🙏', timestamp: '5h ago', likes: 44 },
+    { id: 'c7', author: { name: 'Coach Mav', handle: '@mavfitness', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=MavFitness&backgroundColor=b6e3f4' }, content: '💪 That\'s what I like to see. Don\'t skip the rotator cuff work!', timestamp: '5h ago', likes: 67 },
+  ],
+  f4: [
+    { id: 'c8', author: { name: 'Page Turner', handle: '@pageturner', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=PageTurner&backgroundColor=b6e3f4' }, content: 'Read it in 3 days. The ending is PERFECT. No spoilers but wow.', timestamp: '20h ago', likes: 89 },
+    { id: 'c9', author: { name: 'Cash Clover', handle: '@cashclover', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=CashClover&backgroundColor=d1f4d0' }, content: 'On my list for this month! Thanks for the nudge Sarah 📚', timestamp: '22h ago', likes: 11 },
+  ],
+};

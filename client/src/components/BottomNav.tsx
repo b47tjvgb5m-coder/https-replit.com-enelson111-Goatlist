@@ -1,12 +1,15 @@
 import { Link, useLocation } from "wouter";
-import { Home, Tv, Search, User, PlusCircle } from "lucide-react";
+import { Home, Tv, MessageSquare, User, PlusCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { mockConversations } from "@/lib/mockData";
+
+const UNREAD = mockConversations.reduce((n, c) => n + c.unreadCount, 0);
 
 const navItems = [
   { path: "/", icon: Home, label: "Home" },
   { path: "/goatnow", icon: Tv, label: "GoatNow" },
   { path: "/create", icon: PlusCircle, label: "Create", isCenter: true },
-  { path: "/search", icon: Search, label: "Search" },
+  { path: "/messages", icon: MessageSquare, label: "Messages", badge: UNREAD },
   { path: "/profile", icon: User, label: "Profile" },
 ];
 
@@ -42,7 +45,14 @@ export function BottomNav() {
                   isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Icon className={cn("w-5 h-5", isActive && "stroke-[2.5]")} />
+                <div className="relative">
+                  <Icon className={cn("w-5 h-5", isActive && "stroke-[2.5]")} />
+                  {'badge' in item && item.badge > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-primary-foreground text-[9px] font-bold rounded-full flex items-center justify-center">
+                      {item.badge}
+                    </span>
+                  )}
+                </div>
                 <span className="text-[10px] font-medium">{item.label}</span>
               </button>
             </Link>

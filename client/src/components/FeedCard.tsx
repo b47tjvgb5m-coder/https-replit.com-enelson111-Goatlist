@@ -1,11 +1,15 @@
+import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Heart, MessageCircle, MoreHorizontal } from "lucide-react";
+import { Heart, MessageCircle, MoreHorizontal, Globe, Send, ThumbsUp } from "lucide-react";
 import { GoatRank } from "./GoatRank";
 import { KitCard } from "./KitCard";
 import { ShareButton } from "./ShareButton";
 import { formatDistanceToNow } from "date-fns";
 import { useKit, useGoatRank } from "@/lib/hooks";
+import { mockPublicComments, PublicComment, currentUser } from "@/lib/mockData";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
 
 const CATEGORY_STYLES: Record<string, { label: string; color: string }> = {
   fitness:        { label: "Fitness",        color: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400" },
@@ -28,13 +32,35 @@ interface FeedCardProps {
 }
 
 export function FeedCard({ item }: FeedCardProps) {
-  // Fetch linked kit/rank if needed
   const { data: linkedKit } = useKit(item.linkedKitId || "", { enabled: !!item.linkedKitId });
   const { data: linkedRank } = useGoatRank(item.linkedRankId || "", { enabled: !!item.linkedRankId });
+  const [liked, setLiked] = useState(false);
+  const [likeCount, setLikeCount] = useState<number>(item.likes || 0);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [comments, setComments] = useState<PublicComment[]>(mockPublicComments[item.id] || []);
+  const [commentInput, setCommentInput] = useState("");
 
-  const timestamp = item.createdAt 
+  const timestamp = item.createdAt
     ? formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })
     : item.timestamp || 'recently';
+
+  function handleLike() {
+    setLiked(v => !v);
+    setLikeCount(n => liked ? n - 1 : n + 1);
+  }
+
+  function submitComment() {
+    const text = commentInput.trim();
+    if (!text) return;
+    setComments(prev => [...prev, {
+      id: `new_${Date.now()}`,
+      author: { name: currentUser.name, handle: currentUser.handle, avatar: currentUser.avatar },
+      content: text,
+      timestamp: 'Just now',
+      likes: 0,
+    }]);
+    setCommentInput("");
+  }
 
   return (
     <div className="bg-background border border-border rounded-xl overflow-hidden mb-6 shadow-sm hover:shadow-md transition-shadow">
@@ -75,21 +101,19 @@ export function FeedCard({ item }: FeedCardProps) {
       <div className="mb-3">
         {item.type === 'post' && item.image && (
           <div className="w-full bg-secondary/20">
-             <img src={item.image} alt="Post content" className="w-full h-auto max-h-[500px] object-cover" />
+            <img src={item.image} alt="Post content" className="w-full h-auto max-h-[500px] object-cover" />
           </div>
         )}
-        
         {item.type === 'rank_challenge' && linkedRank && (
           <div className="px-4">
-             {linkedRank.image && (
-               <div className="mb-4 rounded-lg overflow-hidden">
-                 <img src={linkedRank.image} alt="Rank context" className="w-full h-48 object-cover" />
-               </div>
-             )}
-             <GoatRank title={linkedRank.title} options={linkedRank.options || []} rankId={linkedRank.id} />
+            {linkedRank.image && (
+              <div className="mb-4 rounded-lg overflow-hidden">
+                <img src={linkedRank.image} alt="Rank context" className="w-full h-48 object-cover" />
+              </div>
+            )}
+            <GoatRank title={linkedRank.title} options={linkedRank.options || []} rankId={linkedRank.id} />
           </div>
         )}
-
         {item.type === 'kit_promo' && linkedKit && (
           <div className="px-4">
             <KitCard kit={linkedKit} />
@@ -100,22 +124,131 @@ export function FeedCard({ item }: FeedCardProps) {
       {/* Actions */}
       <div className="px-4 py-3 border-t border-border flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-red-500 gap-2 px-0">
-            <Heart className="w-5 h-5" />
-            <span>{item.likes || 0}</span>
-          </Button>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-blue-500 gap-2 px-0">
+          <button
+            onClick={handleLike}
+            className={cn(
+              "flex items-center gap-1.5 text-sm transition-colors",
+              liked ? "text-red-500" : "text-muted-foreground hover:text-red-500"
+            )}
+            data-testid={`button-like-${item.id}`}
+          >
+            <Heart className={cn("w-5 h-5 transition-transform", liked && "fill-current scale-110")} />
+            <span>{likeCount}</span>
+          </button>
+          <button
+            onClick={() => setCommentsOpen(v => !v)}
+            className={cn(
+              "flex items-center gap-1.5 text-sm transition-colors",
+              commentsOpen ? "text-primary" : "text-muted-foreground hover:text-primary"
+            )}
+            data-testid={`button-comments-${item.id}`}
+          >
             <MessageCircle className="w-5 h-5" />
-            <span>{item.comments || 0}</span>
-          </Button>
+            <span>{comments.length}</span>
+          </button>
         </div>
-        <ShareButton
-          url={`/`}
-          title={item.content?.slice(0, 80) || "Check this out on Goatlist"}
-          text={item.content}
-          className="text-muted-foreground hover:text-foreground px-0"
-        />
+        <div className="flex items-center gap-2">
+          {commentsOpen && (
+            <div className="flex items-center gap-1 text-[10px] text-muted-foreground bg-secondary px-2 py-1 rounded-full">
+              <Globe className="w-3 h-3" />
+              <span>Public thread</span>
+            </div>
+          )}
+          <ShareButton
+            url={`/`}
+            title={item.content?.slice(0, 80) || "Check this out on Goatlist"}
+            text={item.content}
+            className="text-muted-foreground hover:text-foreground px-0"
+          />
+        </div>
       </div>
+
+      {/* Public Comments Panel */}
+      <AnimatePresence>
+        {commentsOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: "easeInOut" }}
+            className="overflow-hidden"
+          >
+            <div className="border-t border-border bg-secondary/20">
+              {/* Header */}
+              <div className="flex items-center gap-2 px-4 py-2 border-b border-border">
+                <Globe className="w-3.5 h-3.5 text-muted-foreground" />
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Public Comments</span>
+                <span className="text-xs text-muted-foreground">· visible to everyone</span>
+              </div>
+
+              {/* Comments list */}
+              <div className="px-4 py-3 space-y-3 max-h-64 overflow-y-auto">
+                <AnimatePresence>
+                  {comments.map((c, i) => (
+                    <motion.div
+                      key={c.id}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.03 }}
+                      className="flex gap-2.5"
+                    >
+                      <Avatar className="w-7 h-7 flex-shrink-0 mt-0.5">
+                        <AvatarImage src={c.author.avatar} />
+                        <AvatarFallback>{c.author.name[0]}</AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <div className="bg-background rounded-xl rounded-tl-sm px-3 py-2 border border-border">
+                          <div className="flex items-center gap-1.5 mb-0.5">
+                            <span className="font-semibold text-xs">{c.author.name}</span>
+                            <span className="text-[10px] text-muted-foreground">{c.author.handle}</span>
+                          </div>
+                          <p className="text-xs text-foreground leading-relaxed">{c.content}</p>
+                        </div>
+                        <div className="flex items-center gap-3 mt-1 px-1">
+                          <span className="text-[10px] text-muted-foreground">{c.timestamp}</span>
+                          <button className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-primary transition-colors">
+                            <ThumbsUp className="w-3 h-3" /> {c.likes}
+                          </button>
+                          <button className="text-[10px] text-muted-foreground hover:text-primary transition-colors font-medium">Reply</button>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+                {comments.length === 0 && (
+                  <p className="text-xs text-muted-foreground text-center py-4">Be the first to comment publicly</p>
+                )}
+              </div>
+
+              {/* Comment input */}
+              <div className="px-4 pb-4 pt-1 flex items-end gap-2">
+                <Avatar className="w-7 h-7 flex-shrink-0">
+                  <AvatarImage src={currentUser.avatar} />
+                  <AvatarFallback>AR</AvatarFallback>
+                </Avatar>
+                <div className="flex-1 flex items-end gap-2 bg-background rounded-2xl border border-border px-3 py-2">
+                  <input
+                    value={commentInput}
+                    onChange={e => setCommentInput(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && submitComment()}
+                    placeholder="Add a public comment…"
+                    className="flex-1 bg-transparent text-xs focus:outline-none"
+                    data-testid={`input-public-comment-${item.id}`}
+                  />
+                  <button
+                    onClick={submitComment}
+                    disabled={!commentInput.trim()}
+                    className="w-6 h-6 rounded-lg bg-primary flex items-center justify-center disabled:opacity-40 flex-shrink-0 hover:bg-primary/90 transition-colors"
+                    data-testid={`button-submit-comment-${item.id}`}
+                  >
+                    <Send className="w-3 h-3 text-primary-foreground" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

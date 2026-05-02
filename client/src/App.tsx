@@ -16,6 +16,7 @@ import Search from "@/pages/Search";
 import Create from "@/pages/Create";
 import Hungry from "@/pages/Hungry";
 import Chat from "@/pages/Chat";
+import Messages from "@/pages/Messages";
 import Whitepaper from "@/pages/Whitepaper";
 import Deck from "@/pages/Deck";
 import RanksLocation from "@/pages/RanksLocation";
@@ -83,6 +84,7 @@ function GlobalShortcuts() {
           p: "/profile", P: "/profile",
           s: "/search", S: "/search",
           n: "/goatnow", N: "/goatnow",
+          m: "/messages", M: "/messages",
         };
         if (nav[key]) {
           navigate(nav[key]);
@@ -124,6 +126,8 @@ function Router() {
       <Route path="/hungry" component={Hungry} />
       <Route path="/chat" component={Chat} />
       <Route path="/chat/:conversationId" component={Chat} />
+      <Route path="/messages" component={Messages} />
+      <Route path="/messages/:conversationId" component={Messages} />
       <Route path="/whitepaper" component={Whitepaper} />
       <Route path="/deck" component={Deck} />
       <Route path="/ranks/:locationSlug/:category" component={RanksLocation} />
