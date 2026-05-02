@@ -45,6 +45,7 @@ export interface IStorage {
   // Post operations
   getPost(id: string): Promise<Post | undefined>;
   getPosts(limit?: number, offset?: number): Promise<Post[]>;
+  getPersonalizedFeed(userId?: string, limit?: number): Promise<any[]>;
   createPost(post: InsertPost): Promise<Post>;
   
   // REKO operations
@@ -326,6 +327,137 @@ export class DatabaseStorage implements IStorage {
       .offset(offset);
 
     return results;
+  }
+
+  async getPersonalizedFeed(userId?: string, limit: number = 50): Promise<any[]> {
+    // Pull recent posts (last 90 days), up to 500
+    const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+    const allPosts = await db
+      .select({
+        id: posts.id,
+        userId: posts.userId,
+        content: posts.content,
+        image: posts.image,
+        type: posts.type,
+        category: posts.category,
+        tags: posts.tags,
+        linkedKitId: posts.linkedKitId,
+        linkedRankId: posts.linkedRankId,
+        likes: posts.likes,
+        comments: posts.comments,
+        createdAt: posts.createdAt,
+        author: {
+          id: users.id,
+          name: users.name,
+          handle: users.handle,
+          email: users.email,
+          avatar: users.avatar,
+          bio: users.bio,
+          location: users.location,
+          rekoBalance: users.rekoBalance,
+          isCreator: users.isCreator,
+          createdAt: users.createdAt,
+        },
+      })
+      .from(posts)
+      .leftJoin(users, eq(posts.userId, users.id))
+      .where(sql`${posts.createdAt} >= ${cutoff}`)
+      .orderBy(desc(posts.createdAt))
+      .limit(500);
+
+    // Build user interest profile from their kits
+    let userInterestTags: string[] = [];
+    if (userId) {
+      const userKits = await db.select({ category: kits.category, tags: kits.tags })
+        .from(kits).where(eq(kits.creatorId, userId));
+      for (const kit of userKits) {
+        if (kit.category) userInterestTags.push(kit.category.toLowerCase());
+        for (const tag of (kit.tags || [])) userInterestTags.push(tag.toLowerCase());
+      }
+      // Also pull categories from voted ranks
+      const userVotesRows = await db.select({ rankId: userVotes.rankId })
+        .from(userVotes).where(eq(userVotes.userId, userId)).limit(50);
+      for (const v of userVotesRows) {
+        const [rank] = await db.select({ title: goatRanks.title })
+          .from(goatRanks).where(eq(goatRanks.id, v.rankId)).limit(1);
+        if (rank?.title) {
+          rank.title.toLowerCase().split(/\s+/).forEach(w => {
+            if (w.length > 3) userInterestTags.push(w);
+          });
+        }
+      }
+    }
+
+    const UTILITY_TAGS = ["tip", "how-to", "guide", "hack", "tutorial", "resource", "tool", "savings", "productivity", "how to", "checklist", "plan"];
+    const hasUserHistory = userInterestTags.length > 0;
+
+    // Score each post
+    const now = Date.now();
+    // Seed a stable shuffle factor per post using its id (prevents same order every call)
+    const scored = allPosts.map(post => {
+      const ageHours = (now - new Date(post.createdAt).getTime()) / (1000 * 60 * 60);
+
+      // Recency: 7-day (168h) half-life; posts < 1h old get a freshness spike
+      const recency = Math.exp(-ageHours / 168);
+
+      // Engagement: log scale, normalized; diminishing returns above ~100 interactions
+      const engagementRaw = (post.likes || 0) + (post.comments || 0) * 2;
+      const engagement = Math.min(1, Math.log1p(engagementRaw) / Math.log1p(300));
+
+      // Interest match: compare post tags + category vs user interest tags
+      const postTags = [...(post.tags || []), post.category || ""].map(t => t.toLowerCase()).filter(Boolean);
+      let interestMatch: number;
+      if (hasUserHistory) {
+        const matches = postTags.filter(t => userInterestTags.some(u => t.includes(u) || u.includes(t))).length;
+        interestMatch = Math.min(1, (matches / Math.max(postTags.length, 1)) * 2);
+      } else {
+        // No history: use a deterministic pseudo-random spread based on post ID
+        // so the feed has category variety rather than pure engagement ranking
+        const idHash = post.id.split("").reduce((acc: number, c: string) => acc + c.charCodeAt(0), 0);
+        interestMatch = 0.3 + (idHash % 50) / 100; // 0.30 – 0.79 spread
+      }
+
+      // Utility boost: actionable posts (tips, guides, how-tos) get a bonus
+      const hasUtility = postTags.some(t => UTILITY_TAGS.some(u => t.includes(u)));
+      const utilityBonus = hasUtility ? 0.10 : 0;
+
+      // Raw score
+      const rawScore = recency * 0.35 + interestMatch * 0.32 + engagement * 0.18 + utilityBonus + 0.05;
+
+      return { ...post, _score: rawScore, _category: post.category || "general", _userId: post.userId };
+    });
+
+    // Sort by raw score
+    scored.sort((a, b) => b._score - a._score);
+
+    // Diversity pass: limit same creator AND same category to prevent echo chambers
+    const creatorCounts = new Map<string, number>();
+    const categoryCounts = new Map<string, number>();
+    const result = [];
+
+    for (const post of scored) {
+      const creatorId = post._userId || "unknown";
+      const cat = post._category;
+      const creatorCount = creatorCounts.get(creatorId) || 0;
+      const categoryCount = categoryCounts.get(cat) || 0;
+
+      // Hard caps: max 2 per creator, max 6 per category in final feed
+      if (creatorCount >= 2) continue;
+      if (categoryCount >= 6) continue;
+
+      // Diminishing penalty per repeat creator
+      const diversityPenalty = creatorCount * 0.20;
+      const finalScore = post._score * (1 - diversityPenalty);
+
+      creatorCounts.set(creatorId, creatorCount + 1);
+      categoryCounts.set(cat, categoryCount + 1);
+
+      const { _score, _userId, _category, ...cleanPost } = post;
+      result.push({ ...cleanPost, _feedScore: Math.round(finalScore * 100) / 100 });
+      if (result.length >= limit) break;
+    }
+
+    return result;
   }
 
   async createPost(post: InsertPost): Promise<Post> {

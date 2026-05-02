@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "wouter";
-import { useKits, useFeed } from "@/lib/hooks";
+import { useKits, usePersonalizedFeed } from "@/lib/hooks";
 import { TrendingSection } from "@/components/TrendingSection";
 import { KitCard } from "@/components/KitCard";
 import { FeedCard } from "@/components/FeedCard";
@@ -56,7 +56,7 @@ export default function Home() {
   const [showLocationPicker, setShowLocationPicker] = useState(false);
   const { location: userLocation, loading: locationLoading, error: locationError, requestLocation, setManualLocation } = useUserLocation();
   const { data: kits, isLoading: kitsLoading } = useKits();
-  const { data: feed, isLoading: feedLoading } = useFeed();
+  const { data: feed, isLoading: feedLoading } = usePersonalizedFeed(currentUser?.id);
 
   const localBattles = userLocation ? battles.filter((b) => b.location?.slug === userLocation.slug) : [];
 
@@ -203,6 +203,17 @@ export default function Home() {
 
               {/* Feed */}
               <div className="px-0 py-2">
+                {/* For You header */}
+                <div className="flex items-center justify-between px-4 pb-3 pt-1">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-blue-500" />
+                    <span className="font-heading font-bold text-sm">For You</span>
+                    <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Personalized</span>
+                  </div>
+                  {feed && feed.length > 0 && (
+                    <span className="text-[11px] text-muted-foreground">{feed.length} posts</span>
+                  )}
+                </div>
                 {feedLoading ? (
                   <div className="flex items-center justify-center py-16">
                     <Loader2 className="w-7 h-7 animate-spin text-primary" />

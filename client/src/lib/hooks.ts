@@ -96,6 +96,14 @@ export function useFeed(limit?: number, offset?: number) {
   });
 }
 
+export function usePersonalizedFeed(userId?: string, limit?: number) {
+  return useQuery({
+    queryKey: ["feed-personalized", userId, limit],
+    queryFn: () => api.fetchPersonalizedFeed(userId, limit),
+    staleTime: 30000,
+  });
+}
+
 export function useCreatePost() {
   const queryClient = useQueryClient();
   return useMutation({

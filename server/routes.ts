@@ -258,7 +258,7 @@ export async function registerRoutes(
   // POSTS/FEED ROUTES
   // ========================================
 
-  // Get feed
+  // Get feed (chronological)
   app.get("/api/feed", async (req, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 50;
@@ -268,6 +268,19 @@ export async function registerRoutes(
     } catch (error: any) {
       console.error("Error fetching feed:", error);
       res.status(500).json({ error: "Failed to fetch feed", details: error.message });
+    }
+  });
+
+  // Get personalized feed (scored algorithm)
+  app.get("/api/feed/personalized", async (req, res) => {
+    try {
+      const userId = req.query.userId as string | undefined;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const posts = await storage.getPersonalizedFeed(userId, limit);
+      res.json(posts);
+    } catch (error: any) {
+      console.error("Error fetching personalized feed:", error);
+      res.status(500).json({ error: "Failed to fetch personalized feed", details: error.message });
     }
   });
 
@@ -1340,6 +1353,18 @@ export async function registerRoutes(
         res.json({ message: "Virtual influencers seeded", ...result });
       } catch (error: any) {
         console.error("Influencer seed error:", error);
+        res.status(500).json({ error: error.message, stack: error.stack });
+      }
+    });
+
+    // Seed 50 new diverse influencers + 250 posts (idempotent)
+    app.post("/api/seed/influencers-v2", async (req, res) => {
+      try {
+        const { seedInfluencersV2 } = await import("./seed-influencers-v2");
+        const result = await seedInfluencersV2();
+        res.json({ message: "V2 influencers + posts seeded", ...result });
+      } catch (error: any) {
+        console.error("Influencer v2 seed error:", error);
         res.status(500).json({ error: error.message, stack: error.stack });
       }
     });

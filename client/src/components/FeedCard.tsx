@@ -7,6 +7,22 @@ import { ShareButton } from "./ShareButton";
 import { formatDistanceToNow } from "date-fns";
 import { useKit, useGoatRank } from "@/lib/hooks";
 
+const CATEGORY_STYLES: Record<string, { label: string; color: string }> = {
+  fitness:        { label: "Fitness",        color: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400" },
+  finance:        { label: "Finance",        color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" },
+  travel:         { label: "Travel",         color: "bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400" },
+  tech:           { label: "Tech",           color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400" },
+  home:           { label: "Home",           color: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400" },
+  parenting:      { label: "Parenting",      color: "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400" },
+  entertainment:  { label: "Entertainment",  color: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400" },
+  sustainability: { label: "Sustainability", color: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400" },
+  gaming:         { label: "Gaming",         color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400" },
+  business:       { label: "Business",       color: "bg-slate-100 text-slate-700 dark:bg-slate-900/30 dark:text-slate-400" },
+  pets:           { label: "Pets",           color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" },
+  wellness:       { label: "Wellness",       color: "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400" },
+  food:           { label: "Food",           color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" },
+};
+
 interface FeedCardProps {
   item: any;
 }
@@ -30,9 +46,16 @@ export function FeedCard({ item }: FeedCardProps) {
             <AvatarFallback>{item.author?.name?.[0] || 'U'}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col">
-            <span className="font-bold text-sm hover:underline cursor-pointer">
-              {item.author?.name || 'User'}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-sm hover:underline cursor-pointer">
+                {item.author?.name || 'User'}
+              </span>
+              {item.category && CATEGORY_STYLES[item.category] && (
+                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full leading-none ${CATEGORY_STYLES[item.category].color}`}>
+                  {CATEGORY_STYLES[item.category].label}
+                </span>
+              )}
+            </div>
             <span className="text-xs text-muted-foreground">
               @{item.author?.handle || 'user'} • {timestamp}
             </span>

@@ -142,3 +142,21 @@ A crowdsourced food discovery feature where users can find the best places to ea
 - **User flow**: Submit location + cuisine category → Get crowdsourced ranking from Goatlist community
 - **UI element**: "I'm Hungry" icon on homescreen for quick access
 - **Purpose**: Wherever you are, get trusted local food recommendations from the community
+
+### 50 Diverse Virtual Influencers + 250 Posts (`server/seed-influencers-v2.ts`)
+- **50 new influencer personas** across 13 niches: fitness (7), finance (5), travel (5), tech (5), home (4), parenting (3), entertainment (4), sustainability (3), gaming (3), business (5), pets (2), wellness (5), food (1).
+- **250 rich posts** seeded with `category` and `tags[]` metadata — each post has 4–6 descriptive tags for interest matching.
+- Seed endpoint: `POST /api/seed/influencers-v2` (idempotent).
+- Schema additions: `category text` and `tags text[]` columns added to `posts` table via `db:push`.
+
+### Personalized Feed Algorithm (`server/storage.ts → getPersonalizedFeed`)
+- **Endpoint**: `GET /api/feed/personalized?userId=&limit=`
+- **Scoring factors** (five signals):
+  1. **Recency** (35%) — 7-day half-life exponential decay
+  2. **Interest match** (32%) — post tags + category vs user's kit/vote history; spreads via post-ID hash for new users
+  3. **Engagement** (18%) — log-scale normalized, diminishing returns above ~100 interactions
+  4. **Utility bonus** (+10%) — tips, guides, how-tos, checklists
+  5. **Base floor** (+5%) — ensures all posts have a minimum chance
+- **Diversity caps**: max 2 posts per creator, max 6 posts per category in any feed page
+- **Anti-addiction design**: no infinite scroll bait — recency decay and diversity caps promote balanced exploration
+- **Frontend**: Home.tsx uses `usePersonalizedFeed` hook; FeedCard displays color-coded category badges next to author name (13 categories, each with distinct light/dark mode colors)

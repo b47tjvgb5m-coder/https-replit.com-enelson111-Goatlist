@@ -130,6 +130,14 @@ export async function fetchFeed(limit = 50, offset = 0): Promise<Post[]> {
   return response.json();
 }
 
+export async function fetchPersonalizedFeed(userId?: string, limit = 50): Promise<Post[]> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (userId) params.set("userId", userId);
+  const response = await fetch(`${API_URL}/feed/personalized?${params}`);
+  if (!response.ok) throw new Error("Failed to fetch personalized feed");
+  return response.json();
+}
+
 export async function createPost(post: {
   userId: string;
   content: string;

@@ -119,6 +119,8 @@ export const posts = pgTable("posts", {
   content: text("content").notNull(),
   image: text("image"),
   type: text("type").notNull(), // 'post' | 'rank_challenge' | 'kit_promo'
+  category: text("category"), // broad topic: fitness, finance, travel, tech, home, etc.
+  tags: text("tags").array().notNull().default(sql`ARRAY[]::text[]`),
   linkedKitId: varchar("linked_kit_id").references(() => kits.id),
   linkedRankId: varchar("linked_rank_id").references(() => goatRanks.id),
   likes: integer("likes").notNull().default(0),
