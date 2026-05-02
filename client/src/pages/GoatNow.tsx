@@ -460,29 +460,29 @@ export function GoatNowContent() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -30 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
-            className="px-4 py-4 max-w-sm mx-auto"
+            className="px-4 py-5 max-w-md mx-auto"
           >
             {/* Header */}
             <div className="mb-3 px-1">
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center flex-shrink-0">
-                  <Tv className="w-4 h-4 text-purple-500" />
+                <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center flex-shrink-0">
+                  <Tv className="w-5 h-5 text-purple-500" />
                 </div>
-                <h2 className="font-heading font-bold text-lg leading-tight flex-1">GoatNow</h2>
+                <h2 className="font-heading font-bold text-xl leading-tight flex-1">GoatNow</h2>
                 {totalPages > 1 && (
                   <span className="text-xs text-muted-foreground font-mono flex-shrink-0">
                     {page + 1} / {totalPages}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground italic leading-snug">
+              <p className="text-sm text-muted-foreground italic leading-snug mt-1">
                 Need a show? New pod? Beach read?{" "}
                 <span className="not-italic font-medium text-foreground/70">Find the latest Rekos from your Tribe here.</span>
               </p>
             </div>
 
             {/* 3×4 grid */}
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-3 gap-2">
               {pageCategories.map((cat, i) => (
                 <motion.div
                   key={cat.id}
@@ -503,10 +503,10 @@ export function GoatNowContent() {
                       loading="lazy"
                     />
                     <div className={`absolute inset-0 bg-gradient-to-t ${cat.color}`} />
-                    <div className="absolute inset-0 flex flex-col items-center justify-end pb-2.5 px-1 text-white">
-                      <span className="text-xl mb-0.5 drop-shadow">{cat.emoji}</span>
-                      <span className="font-heading font-bold text-[11px] leading-tight text-center drop-shadow">{cat.label}</span>
-                      <span className="text-[9px] text-white/70 mt-0.5">{cat.picks} picks</span>
+                    <div className="absolute inset-0 flex flex-col items-center justify-end pb-3.5 px-1 text-white">
+                      <span className="text-2xl mb-1 drop-shadow">{cat.emoji}</span>
+                      <span className="font-heading font-bold text-[13px] leading-tight text-center drop-shadow">{cat.label}</span>
+                      <span className="text-[10px] text-white/70 mt-0.5">{cat.picks} picks</span>
                     </div>
                   </button>
                   {/* Delete button for custom categories */}
@@ -572,7 +572,7 @@ export function GoatNowContent() {
             {/* Add Category button */}
             <button
               onClick={() => setShowAddSheet(true)}
-              className="mt-3 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 border-dashed border-border hover:border-purple-500/50 hover:bg-purple-500/5 text-muted-foreground hover:text-purple-500 transition-all text-sm font-medium"
+              className="mt-3 w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-border hover:border-purple-500/50 hover:bg-purple-500/5 text-muted-foreground hover:text-purple-500 transition-all text-sm font-medium"
               data-testid="button-open-add-category"
             >
               <Plus className="w-4 h-4" />
