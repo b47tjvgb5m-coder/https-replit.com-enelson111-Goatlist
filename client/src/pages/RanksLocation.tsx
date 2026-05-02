@@ -174,7 +174,7 @@ export default function RanksLocation() {
                 </p>
               )}
               <div className="grid gap-2">
-                {Object.entries(insights.insights).map(([title, insight]) => (
+                {Object.entries(insights.insights ?? {}).map(([title, insight]) => (
                   <div key={title} className="bg-background/60 rounded-lg border border-border px-3 py-2">
                     <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 mb-0.5">{title}</p>
                     <p className="text-xs text-muted-foreground">{insight}</p>
