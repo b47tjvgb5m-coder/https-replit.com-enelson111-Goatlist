@@ -94,11 +94,13 @@ interface RecommendationResult {
 }
 
 interface RecommendationsResponse {
-  source: 'community' | 'external';
+  source: 'community' | 'external' | 'hybrid';
   locality: string;
   powerRank?: { id: string; title: string; totalBallots: number };
   results: RecommendationResult[];
   totalVotes?: number;
+  communityCount?: number;
+  liveCount?: number;
   cached?: boolean;
 }
 
@@ -235,6 +237,8 @@ export default function Hungry() {
   const isLoading = recommendationsMutation.isPending;
   const dataSource = recommendationsMutation.data?.source;
   const locality = recommendationsMutation.data?.locality || (selectedLocality?.name || '');
+  const communityCount = recommendationsMutation.data?.communityCount ?? 0;
+  const liveCount = recommendationsMutation.data?.liveCount ?? 0;
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
@@ -477,21 +481,21 @@ export default function Hungry() {
               >
                 {/* Results Header */}
                 <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <h2 className="text-lg font-heading font-bold">
                         Best {cuisineCategories.find(c => c.id === selectedCuisine)?.name}
                       </h2>
-                      {dataSource === 'community' && (
+                      {(dataSource === 'community' || dataSource === 'hybrid') && communityCount > 0 && (
                         <Badge variant="secondary" className="bg-green-500/10 text-green-600 border-green-500/20">
-                          <Flame className="w-3 h-3 mr-1" />
-                          LIVE
+                          <Trophy className="w-3 h-3 mr-1" />
+                          {communityCount} Ranked
                         </Badge>
                       )}
-                      {dataSource === 'external' && (
+                      {(dataSource === 'external' || dataSource === 'hybrid') && liveCount > 0 && (
                         <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 border-blue-500/20">
                           <Globe className="w-3 h-3 mr-1" />
-                          OpenStreetMap
+                          {liveCount} Live
                         </Badge>
                       )}
                     </div>
@@ -507,15 +511,15 @@ export default function Hungry() {
                   </div>
                 </div>
 
-                {/* Stats Bar (for community data) */}
-                {dataSource === 'community' && recommendationsMutation.data?.totalVotes && (
+                {/* Stats Bar (for community or hybrid data) */}
+                {(dataSource === 'community' || dataSource === 'hybrid') && (recommendationsMutation.data?.totalVotes ?? 0) > 0 && (
                   <Card className="mb-4 bg-gradient-to-r from-primary/5 to-orange-500/5 border-primary/20">
                     <CardContent className="p-3">
                       <div className="flex items-center justify-between text-sm">
                         <div className="flex items-center gap-4">
                           <div className="flex items-center gap-1">
                             <Users className="w-4 h-4 text-primary" />
-                            <span className="font-medium">{recommendationsMutation.data.totalVotes}</span>
+                            <span className="font-medium">{recommendationsMutation.data!.totalVotes}</span>
                             <span className="text-muted-foreground">votes</span>
                           </div>
                           <div className="flex items-center gap-1">
@@ -542,160 +546,198 @@ export default function Hungry() {
                 {/* Results List */}
                 {!isLoading && results.length > 0 && (
                   <div className="space-y-3">
-                    {results.map((entry, index) => (
-                      <motion.div
-                        key={entry.venueId}
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: index * 0.05 }}
-                      >
-                        <Card 
-                          className={`overflow-hidden ${index === 0 ? 'ring-2 ring-primary shadow-lg' : ''}`}
-                          data-testid={`venue-card-${entry.venueId}`}
-                        >
-                          <CardContent className="p-0">
-                            <div className="flex">
-                              {/* Rank Badge */}
-                              <div className={`w-14 flex-shrink-0 flex flex-col items-center justify-center ${
-                                index === 0 ? 'bg-gradient-to-br from-yellow-400 to-yellow-600' :
-                                index === 1 ? 'bg-gradient-to-br from-gray-300 to-gray-400' :
-                                index === 2 ? 'bg-gradient-to-br from-amber-600 to-amber-800' :
-                                'bg-secondary'
-                              }`}>
-                                {index < 3 ? (
-                                  <Trophy className="w-5 h-5 text-white" />
-                                ) : (
-                                  <span className="text-xl font-bold text-muted-foreground">#{entry.rank}</span>
-                                )}
-                                {index < 3 && (
-                                  <span className="text-xs font-bold text-white">#{entry.rank}</span>
-                                )}
-                              </div>
+                    {results.map((entry, index) => {
+                      const isLiveVenue = (entry.venue as any)?.sourceType === 'live';
+                      const isCommunityVenue = (entry.venue as any)?.sourceType === 'community';
+                      const isFirstLive = isLiveVenue && index > 0 && (results[index - 1].venue as any)?.sourceType !== 'live';
+                      const isFirstResult = index === 0;
 
-                              {/* Venue Info */}
-                              <div className="flex-1 p-3">
-                                <div className="flex items-start justify-between">
-                                  <div className="flex-1 min-w-0">
-                                    <h3 className="font-heading font-bold text-base truncate">{entry.venue?.name}</h3>
-                                    <p className="text-sm text-muted-foreground truncate">{entry.venue?.address}</p>
-                                    <div className="flex items-center gap-2 mt-1.5">
-                                      <Badge variant="secondary" className="text-xs">{entry.venue?.priceTier}</Badge>
-                                      {dataSource === 'community' && entry.votes > 0 && (
-                                        <span className="text-xs text-muted-foreground">
-                                          {entry.votes?.toLocaleString()} votes • {entry.points} pts
-                                        </span>
+                      return (
+                        <div key={entry.venueId}>
+                          {/* Section divider when switching from community → live */}
+                          {isFirstLive && communityCount > 0 && (
+                            <div className="flex items-center gap-3 py-2 px-1">
+                              <div className="flex-1 h-px bg-border" />
+                              <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 whitespace-nowrap">
+                                <Globe className="w-3.5 h-3.5 text-blue-500" />
+                                Also nearby from OpenStreetMap
+                              </span>
+                              <div className="flex-1 h-px bg-border" />
+                            </div>
+                          )}
+
+                          <motion.div
+                            initial={{ opacity: 0, x: -20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: Math.min(index * 0.04, 1.2) }}
+                          >
+                            <Card
+                              className={`overflow-hidden ${isFirstResult ? 'ring-2 ring-primary shadow-lg' : ''}`}
+                              data-testid={`venue-card-${entry.venueId}`}
+                            >
+                              <CardContent className="p-0">
+                                <div className="flex">
+                                  {/* Rank Badge */}
+                                  <div className={`w-14 flex-shrink-0 flex flex-col items-center justify-center py-3 ${
+                                    isCommunityVenue && index === 0 ? 'bg-gradient-to-br from-yellow-400 to-yellow-600' :
+                                    isCommunityVenue && index === 1 ? 'bg-gradient-to-br from-gray-300 to-gray-400' :
+                                    isCommunityVenue && index === 2 ? 'bg-gradient-to-br from-amber-600 to-amber-800' :
+                                    isCommunityVenue ? 'bg-secondary' :
+                                    'bg-blue-50 dark:bg-blue-950/40'
+                                  }`}>
+                                    {isCommunityVenue && index < 3 ? (
+                                      <>
+                                        <Trophy className="w-5 h-5 text-white" />
+                                        <span className="text-xs font-bold text-white">#{entry.rank}</span>
+                                      </>
+                                    ) : isLiveVenue ? (
+                                      <>
+                                        <Globe className="w-4 h-4 text-blue-400" />
+                                        <span className="text-xs font-medium text-blue-500 mt-0.5">#{entry.rank}</span>
+                                      </>
+                                    ) : (
+                                      <span className="text-xl font-bold text-muted-foreground">#{entry.rank}</span>
+                                    )}
+                                  </div>
+
+                                  {/* Venue Info */}
+                                  <div className="flex-1 p-3 min-w-0">
+                                    <div className="flex items-start justify-between gap-2">
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                          <h3 className="font-heading font-bold text-base truncate">{entry.venue?.name}</h3>
+                                          {isCommunityVenue && (
+                                            <Badge variant="secondary" className="text-[10px] h-4 px-1.5 bg-green-500/10 text-green-600 border-green-500/20 shrink-0">
+                                              Ranked
+                                            </Badge>
+                                          )}
+                                          {isLiveVenue && (
+                                            <Badge variant="secondary" className="text-[10px] h-4 px-1.5 bg-blue-500/10 text-blue-600 border-blue-500/20 shrink-0">
+                                              Live
+                                            </Badge>
+                                          )}
+                                        </div>
+                                        <p className="text-sm text-muted-foreground truncate">{entry.venue?.address}</p>
+                                        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                                          <Badge variant="secondary" className="text-xs">{entry.venue?.priceTier}</Badge>
+                                          {isCommunityVenue && entry.votes > 0 && (
+                                            <span className="text-xs text-muted-foreground">
+                                              {entry.votes?.toLocaleString()} votes • {entry.points} pts
+                                            </span>
+                                          )}
+                                          {entry.venue?.distanceMiles != null && (
+                                            <span className="text-xs font-medium text-blue-600 dark:text-blue-400 flex items-center gap-0.5">
+                                              <Radius className="w-3 h-3" />
+                                              {entry.venue.distanceMiles < 0.1
+                                                ? "< 0.1 mi"
+                                                : entry.venue.distanceMiles < 10
+                                                ? `${entry.venue.distanceMiles.toFixed(1)} mi`
+                                                : `${Math.round(entry.venue.distanceMiles)} mi`}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+                                      {entry.venue?.image && (
+                                        <div className="w-14 h-14 rounded-lg overflow-hidden bg-secondary flex-shrink-0">
+                                          <img src={entry.venue.image} alt={entry.venue.name} className="w-full h-full object-cover" />
+                                        </div>
                                       )}
-                                      {entry.venue?.distanceMiles != null && (
-                                        <span className="text-xs font-medium text-blue-600 dark:text-blue-400 flex items-center gap-0.5">
-                                          <Radius className="w-3 h-3" />
-                                          {entry.venue.distanceMiles < 0.1
-                                            ? "< 0.1 mi"
-                                            : entry.venue.distanceMiles < 10
-                                            ? `${entry.venue.distanceMiles.toFixed(1)} mi`
-                                            : `${Math.round(entry.venue.distanceMiles)} mi`}
-                                        </span>
+                                    </div>
+
+                                    {/* Action Buttons */}
+                                    <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2.5 border-t">
+                                      <a
+                                        href={generateGoogleMapsUrl(entry.venue)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        data-testid={`button-directions-venue-${entry.venueId}`}
+                                      >
+                                        <Button variant="outline" size="sm" className="gap-1 h-8 text-xs">
+                                          <MapPin className="w-3.5 h-3.5" />
+                                          Directions
+                                        </Button>
+                                      </a>
+
+                                      <a
+                                        href={generateOpenTableUrl(entry.venue?.name || "", locality)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        data-testid={`button-reserve-venue-${entry.venueId}`}
+                                      >
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          className="gap-1 h-8 text-xs text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300 dark:border-red-900 dark:hover:bg-red-950"
+                                        >
+                                          <CalendarCheck className="w-3.5 h-3.5" />
+                                          Reserve
+                                        </Button>
+                                      </a>
+
+                                      <a
+                                        href={entry.venue ? generateUberUrl(entry.venue) : "#"}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        data-testid={`button-uber-venue-${entry.venueId}`}
+                                      >
+                                        <Button variant="outline" size="sm" className="gap-1 h-8 text-xs">
+                                          <Car className="w-3.5 h-3.5" />
+                                          Uber
+                                        </Button>
+                                      </a>
+
+                                      <a
+                                        href={entry.venue ? generateLyftUrl(entry.venue) : "#"}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        data-testid={`button-lyft-venue-${entry.venueId}`}
+                                      >
+                                        <Button variant="outline" size="sm" className="gap-1 h-8 text-xs">
+                                          <Car className="w-3.5 h-3.5" />
+                                          Lyft
+                                        </Button>
+                                      </a>
+
+                                      {isCommunityVenue && (
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          className="gap-1 h-8 text-xs text-primary border-primary/30 hover:bg-primary/10"
+                                          onClick={() => entry.venue && handleOpenShare(entry.venue)}
+                                          data-testid={`button-share-venue-${entry.venueId}`}
+                                        >
+                                          <Share2 className="w-3.5 h-3.5" />
+                                          Share +25 REKO
+                                        </Button>
+                                      )}
+
+                                      {entry.venue?.website && (
+                                        <a
+                                          href={entry.venue.website}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          onClick={(e) => e.stopPropagation()}
+                                          data-testid={`button-website-venue-${entry.venueId}`}
+                                        >
+                                          <Button variant="ghost" size="sm" className="gap-1 h-8 text-xs">
+                                            <ExternalLink className="w-3.5 h-3.5" />
+                                            Website
+                                          </Button>
+                                        </a>
                                       )}
                                     </div>
                                   </div>
-                                  {entry.venue?.image && (
-                                    <div className="w-14 h-14 rounded-lg overflow-hidden bg-secondary flex-shrink-0 ml-2">
-                                      <img src={entry.venue.image} alt={entry.venue.name} className="w-full h-full object-cover" />
-                                    </div>
-                                  )}
                                 </div>
-
-                                {/* Action Buttons */}
-                                <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2.5 border-t">
-                                  <a
-                                    href={generateGoogleMapsUrl(entry.venue)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    data-testid={`button-directions-venue-${entry.venueId}`}
-                                  >
-                                    <Button variant="outline" size="sm" className="gap-1 h-8 text-xs">
-                                      <MapPin className="w-3.5 h-3.5" />
-                                      Directions
-                                    </Button>
-                                  </a>
-
-                                  <a
-                                    href={generateOpenTableUrl(entry.venue?.name || "", locality)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    data-testid={`button-reserve-venue-${entry.venueId}`}
-                                  >
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      className="gap-1 h-8 text-xs text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300 dark:border-red-900 dark:hover:bg-red-950"
-                                    >
-                                      <CalendarCheck className="w-3.5 h-3.5" />
-                                      Reserve
-                                    </Button>
-                                  </a>
-
-                                  <a
-                                    href={entry.venue ? generateUberUrl(entry.venue) : "#"}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    data-testid={`button-uber-venue-${entry.venueId}`}
-                                  >
-                                    <Button variant="outline" size="sm" className="gap-1 h-8 text-xs">
-                                      <Car className="w-3.5 h-3.5" />
-                                      Uber
-                                    </Button>
-                                  </a>
-
-                                  <a
-                                    href={entry.venue ? generateLyftUrl(entry.venue) : "#"}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    data-testid={`button-lyft-venue-${entry.venueId}`}
-                                  >
-                                    <Button variant="outline" size="sm" className="gap-1 h-8 text-xs">
-                                      <Car className="w-3.5 h-3.5" />
-                                      Lyft
-                                    </Button>
-                                  </a>
-
-                                  {dataSource === 'community' && (
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      className="gap-1 h-8 text-xs text-primary border-primary/30 hover:bg-primary/10"
-                                      onClick={() => entry.venue && handleOpenShare(entry.venue)}
-                                      data-testid={`button-share-venue-${entry.venueId}`}
-                                    >
-                                      <Share2 className="w-3.5 h-3.5" />
-                                      Share +25 REKO
-                                    </Button>
-                                  )}
-
-                                  {entry.venue?.website && (
-                                    <a
-                                      href={entry.venue.website}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      onClick={(e) => e.stopPropagation()}
-                                      data-testid={`button-website-venue-${entry.venueId}`}
-                                    >
-                                      <Button variant="ghost" size="sm" className="gap-1 h-8 text-xs">
-                                        <ExternalLink className="w-3.5 h-3.5" />
-                                        Website
-                                      </Button>
-                                    </a>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </motion.div>
-                    ))}
+                              </CardContent>
+                            </Card>
+                          </motion.div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 

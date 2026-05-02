@@ -352,323 +352,248 @@ export async function registerRoutes(
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
-  // Main recommendations endpoint - location-based with fallback to external data
+  // Main recommendations endpoint — hybrid: community picks + live multi-source data always merged
   app.post("/api/hungry/recommendations", async (req, res) => {
     try {
       const { lat, lng, cuisine, priceTier, radiusMiles } = req.body;
-      
+
       if (typeof lat !== 'number' || typeof lng !== 'number') {
         return res.status(400).json({ error: "Valid lat and lng coordinates required" });
       }
-      
       if (!cuisine) {
         return res.status(400).json({ error: "Cuisine type required" });
       }
 
-      // Get community recommendations
-      const recommendations = await storage.getRecommendations(lat, lng, cuisine, priceTier);
-      
-      // If we have community data, return it
-      if (recommendations.hasCommunityData) {
-        // Annotate each result with distance from user's exact location
-        let results = recommendations.communityResults.map((r: any) => {
-          const venueLat = r.venue?.lat;
-          const venueLng = r.venue?.lng;
-          const distanceMiles =
-            venueLat != null && venueLng != null
-              ? haversineDistanceMiles(lat, lng, venueLat, venueLng)
-              : null;
-          return {
-            ...r,
-            venue: r.venue ? { ...r.venue, distanceMiles } : r.venue,
-          };
-        });
+      // Search radius: honour user's proximity filter, else default to 10 miles
+      const searchRadiusMeters = (typeof radiusMiles === 'number' && radiusMiles > 0)
+        ? Math.round(radiusMiles * 1609.34)
+        : 16093;
 
-        // Filter by proximity if requested
-        if (typeof radiusMiles === 'number' && radiusMiles > 0) {
-          results = results.filter((r: any) =>
-            r.venue?.distanceMiles == null || r.venue.distanceMiles <= radiusMiles
-          );
-        }
-
-        // Re-rank after filtering
-        results = results.map((r: any, idx: number) => ({ ...r, rank: idx + 1 }));
-
-        return res.json({
-          source: 'community',
-          locality: recommendations.locality?.name || 'Nearby',
-          powerRank: recommendations.powerRank,
-          results,
-          totalVotes: recommendations.powerRank?.totalBallots || 0,
-        });
-      }
-      
-      // Fall back to external data sources
-      const radius = 8047; // 5 miles radius
-      const geohash = `${Math.round(lat * 10)}_${Math.round(lng * 10)}`;
-      
-      // Check cache first
-      let cachedData = await storage.getExternalCache(geohash, cuisine);
-      
-      if (cachedData) {
-        const restaurants = JSON.parse(cachedData.payload);
-        const filtered = priceTier 
-          ? restaurants.filter((r: any) => r.priceTier === priceTier)
-          : restaurants;
-        
-        return res.json({
-          source: 'external',
-          locality: `Near ${lat.toFixed(2)}, ${lng.toFixed(2)}`,
-          results: filtered.map((r: any, index: number) => ({
-            rank: index + 1,
-            venue: r,
-            points: r.score || 0,
-            votes: r.reviewCount || 0,
-            source: r.dataSource || 'external',
-          })),
-          cached: true,
-        });
-      }
-      
-      // Cuisine mapping with keywords for matching
-      const cuisineConfig: Record<string, { 
-        osmTags: string[]; 
-        otmKinds: string[];
-        keywords: string[];
-      }> = {
-        seafood: { 
-          osmTags: ["seafood", "fish", "fish_and_chips", "oyster", "crab", "lobster", "clam"],
-          otmKinds: ["seafoods"],
-          keywords: ["seafood", "fish", "oyster", "lobster", "crab", "shrimp", "clam", "mussel", "sushi"]
-        },
-        italian: { 
-          osmTags: ["italian", "pasta"],
-          otmKinds: ["italian_restaurants"],
-          keywords: ["italian", "pasta", "trattoria", "ristorante", "osteria"]
-        },
-        mexican: { 
-          osmTags: ["mexican", "tex-mex", "burrito", "taco", "taqueria"],
-          otmKinds: ["mexican_restaurants"],
-          keywords: ["mexican", "taco", "burrito", "enchilada", "taqueria", "cantina", "tortilla"]
-        },
-        chinese: { 
-          osmTags: ["chinese", "dim_sum", "cantonese", "szechuan", "sichuan", "hunan"],
-          otmKinds: ["chinese_restaurants"],
-          keywords: ["chinese", "dim sum", "cantonese", "szechuan", "wok", "noodle"]
-        },
-        japanese: { 
-          osmTags: ["japanese", "ramen", "izakaya", "tempura", "udon", "yakitori"],
-          otmKinds: ["japanese_restaurants"],
-          keywords: ["japanese", "ramen", "izakaya", "tempura", "udon", "yakitori", "teriyaki"]
-        },
-        thai: { 
-          osmTags: ["thai"],
-          otmKinds: ["thai_restaurants"],
-          keywords: ["thai", "pad thai", "curry", "tom yum", "satay"]
-        },
-        indian: { 
-          osmTags: ["indian", "curry", "tandoori", "biryani"],
-          otmKinds: ["indian_restaurants"],
-          keywords: ["indian", "curry", "tandoori", "biryani", "naan", "masala", "tikka"]
-        },
-        american: { 
-          osmTags: ["american", "burger", "steak", "diner"],
-          otmKinds: ["american_restaurants"],
-          keywords: ["american", "burger", "steak", "grill", "diner", "bbq"]
-        },
-        bbq: { 
-          osmTags: ["bbq", "barbecue", "grill", "smokehouse"],
-          otmKinds: ["bbq_restaurants"],
-          keywords: ["bbq", "barbecue", "smokehouse", "ribs", "brisket", "pulled pork"]
-        },
-        pizza: { 
-          osmTags: ["pizza", "pizzeria"],
-          otmKinds: ["pizzerias"],
-          keywords: ["pizza", "pizzeria", "pie"]
-        },
-        sushi: { 
-          osmTags: ["sushi", "japanese"],
-          otmKinds: ["sushi_restaurants"],
-          keywords: ["sushi", "sashimi", "maki", "omakase", "nigiri"]
-        },
-        vegetarian: { 
-          osmTags: ["vegetarian", "vegan", "salad", "health_food"],
-          otmKinds: ["vegetarian_restaurants"],
-          keywords: ["vegetarian", "vegan", "plant-based", "salad", "organic", "health"]
-        },
+      // Expanded cuisine config — more OSM tags & richer keyword lists
+      const cuisineConfig: Record<string, { osmTags: string[]; keywords: string[] }> = {
+        seafood:    { osmTags: ["seafood","fish","fish_and_chips","oyster","crab","lobster","clam","shrimp","prawn","sushi"], keywords: ["seafood","fish","oyster","lobster","crab","shrimp","clam","mussel","chowder","catch","shore","harbor","pier","cod","halibut","tuna","salmon","scallop","squid","calamari"] },
+        italian:    { osmTags: ["italian","pizza","pasta","pizzeria"], keywords: ["italian","pasta","pizza","trattoria","ristorante","osteria","romano","napoli","tuscano","sicilian","venetian","florentine","lasagna","carbonara","tiramisu","gelato"] },
+        mexican:    { osmTags: ["mexican","tex-mex","burrito","taco","taqueria","tamale","salvadoran"], keywords: ["mexican","taco","burrito","enchilada","taqueria","cantina","tortilla","guacamole","tamale","fiesta","azteca","oaxacan","jalisco","quesadilla","nachos","salsa"] },
+        chinese:    { osmTags: ["chinese","dim_sum","cantonese","szechuan","sichuan","hunan","mandarin","taiwanese"], keywords: ["chinese","dim sum","cantonese","szechuan","wok","noodle","dumpling","peking","shanghai","beijing","hong kong","taiwanese","chop suey","lo mein","fried rice","hot pot","bao","wontons"] },
+        japanese:   { osmTags: ["japanese","ramen","izakaya","tempura","udon","yakitori","tonkotsu","sushi"], keywords: ["japanese","ramen","izakaya","tempura","udon","yakitori","teriyaki","tonkotsu","miso","shogun","sakura","tokyo","osaka","kyoto","matcha","katsu","onigiri","donburi"] },
+        thai:       { osmTags: ["thai"], keywords: ["thai","pad thai","curry","tom yum","satay","basil","coconut","lemongrass","bangkok","phuket","chiang","siamese","papaya","galangal","sticky rice"] },
+        indian:     { osmTags: ["indian","curry","tandoori","biryani","pakistani","bangladeshi","nepali"], keywords: ["indian","curry","tandoori","biryani","naan","masala","tikka","korma","vindaloo","dal","samosa","bollywood","mumbai","delhi","punjab","gujarat","bengal","kebab","chutney","dosa"] },
+        american:   { osmTags: ["american","burger","steak","diner","southern","comfort_food","barbecue"], keywords: ["american","burger","steak","grill","diner","bbq","wings","mac","cheese","fried","classic","roadhouse","ranch","steakhouse","smokehouse","southern","comfort","biscuit","gravy"] },
+        bbq:        { osmTags: ["bbq","barbecue","grill","smokehouse","southern"], keywords: ["bbq","barbecue","smokehouse","ribs","brisket","pulled pork","smoked","pitmaster","pit","hickory","mesquite","slaw","cornbread","burnt ends","pork belly","wood-fired"] },
+        pizza:      { osmTags: ["pizza","pizzeria"], keywords: ["pizza","pizzeria","pie","slice","calzone","stromboli","margherita","neapolitan","sicilian","detroit","new york","chicago","flatbread"] },
+        sushi:      { osmTags: ["sushi","japanese"], keywords: ["sushi","sashimi","maki","omakase","nigiri","roll","sake","unagi","toro","yellowtail","salmon","spicy tuna","dragon roll","rainbow roll","chirashi"] },
+        vegetarian: { osmTags: ["vegetarian","vegan","salad","health_food","plant_based"], keywords: ["vegetarian","vegan","plant-based","plant based","salad","organic","health","green","sprout","harvest","roots","nourish","whole","raw","bowl","grain","falafel","hummus","tofu","tempeh"] },
       };
 
-      const config = cuisineConfig[cuisine.toLowerCase()] || { 
-        osmTags: [cuisine], 
-        otmKinds: [`${cuisine}_restaurants`],
-        keywords: [cuisine]
-      };
-      
-      // Helper: Calculate distance in meters
-      const calculateDistance = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+      const config = cuisineConfig[cuisine.toLowerCase()] ?? { osmTags: [cuisine], keywords: [cuisine] };
+
+      // ── Helpers ─────────────────────────────────────────────────────────────
+
+      const calcDistMeters = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
         const R = 6371e3;
-        const φ1 = (lat1 * Math.PI) / 180;
-        const φ2 = (lat2 * Math.PI) / 180;
-        const Δφ = ((lat2 - lat1) * Math.PI) / 180;
-        const Δλ = ((lng2 - lng1) * Math.PI) / 180;
+        const φ1 = lat1 * Math.PI / 180, φ2 = lat2 * Math.PI / 180;
+        const Δφ = (lat2 - lat1) * Math.PI / 180, Δλ = (lng2 - lng1) * Math.PI / 180;
         const a = Math.sin(Δφ / 2) ** 2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
-        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        return Math.round(R * c);
+        return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
       };
-      
-      // Helper: Calculate cuisine confidence based on name and tags
-      const calculateCuisineConfidence = (name: string, cuisineTag: string | undefined, keywords: string[]): number => {
-        const nameLower = name.toLowerCase();
-        const cuisineLower = (cuisineTag || "").toLowerCase();
-        
-        // Check for exact cuisine tag match
-        for (const tag of config.osmTags) {
-          if (cuisineLower.includes(tag)) return 1.0;
-        }
-        
-        // Check for keyword matches in name
-        let keywordMatches = 0;
-        for (const keyword of keywords) {
-          if (nameLower.includes(keyword.toLowerCase())) {
-            keywordMatches++;
-          }
-        }
-        
-        if (keywordMatches > 0) return 0.5 + (keywordMatches * 0.15);
-        
-        // No match found
-        return 0;
+
+      const calcConfidence = (name: string, cuisineTag: string | undefined): number => {
+        const nl = name.toLowerCase();
+        const ct = (cuisineTag || "").toLowerCase();
+        for (const tag of config.osmTags) { if (ct.includes(tag)) return 1.0; }
+        let hits = 0;
+        for (const kw of config.keywords) { if (nl.includes(kw.toLowerCase())) hits++; }
+        // Any restaurant is a valid suggestion — floor at 0.15 so nothing is hidden
+        return hits > 0 ? Math.min(0.95, 0.45 + hits * 0.18) : 0.15;
       };
-      
-      // Helper: transform a raw OSM element into our venue shape
-      const osmElementToVenue = (el: any, fallbackCuisine: string) => {
+
+      const osmToVenue = (el: any): any | null => {
         const tags = el.tags || {};
-        const elLat = el.lat || el.center?.lat;
-        const elLng = el.lon || el.center?.lon;
-        if (!tags.name || !elLat || !elLng) return null;
-        const distance = calculateDistance(lat, lng, elLat, elLng);
-        const confidence = calculateCuisineConfidence(tags.name, tags.cuisine, config.keywords);
-        let derivedPriceTier = "$$";
-        if (tags["price:range"]) {
-          const p = tags["price:range"].toLowerCase();
-          if (p.includes("cheap") || p.includes("budget")) derivedPriceTier = "$";
-          else if (p.includes("expensive") || p.includes("upscale")) derivedPriceTier = "$$$";
-          else if (p.includes("fine") || p.includes("luxury")) derivedPriceTier = "$$$$";
-        }
-        const distancePenalty = Math.min(30, distance / 300);
+        const elLat = el.lat ?? el.center?.lat;
+        const elLng = el.lon ?? el.center?.lon;
+        if (!tags.name || elLat == null || elLng == null) return null;
+        const distM  = calcDistMeters(lat, lng, elLat, elLng);
+        const distMi = Math.round(haversineDistanceMiles(lat, lng, elLat, elLng) * 10) / 10;
+        const confidence = calcConfidence(tags.name, tags.cuisine);
+        let pt = "$$";
+        const pr = (tags["price:range"] || "").toLowerCase();
+        if (pr.includes("cheap") || pr.includes("budget")) pt = "$";
+        else if (pr.includes("expensive") || pr.includes("upscale")) pt = "$$$";
+        else if (pr.includes("fine") || pr.includes("luxury")) pt = "$$$$";
+        const addr = [tags["addr:housenumber"], tags["addr:street"], tags["addr:city"]]
+          .filter(Boolean).join(" ") || tags["addr:full"] || `${(distM / 1000).toFixed(1)} km away`;
         return {
-          id: `osm_${el.id}`,
+          id: `osm_${el.type || 'n'}_${el.id}`,
           name: tags.name,
-          cuisine: tags.cuisine || fallbackCuisine,
-          priceTier: derivedPriceTier,
-          address: [tags["addr:housenumber"], tags["addr:street"], tags["addr:city"]]
-            .filter(Boolean).join(" ") || `${(distance / 1000).toFixed(1)}km away`,
+          cuisine: tags.cuisine || cuisine,
+          priceTier: pt,
+          address: addr,
           lat: elLat,
           lng: elLng,
           image: null,
-          distance,
+          distance: distM,
+          distanceMiles: distMi,
           phone: tags.phone || tags["contact:phone"],
           website: tags.website || tags["contact:website"],
           openingHours: tags.opening_hours,
-          score: Math.round(50 - Math.min(30, distance / 300)),
+          score: Math.round(60 - Math.min(40, distM / 250)),
           confidence,
           dataSource: 'openstreetmap',
+          sourceType: 'live',
+          amenity: tags.amenity,
         };
       };
 
-      // Fetch from OpenStreetMap with TWO-STAGE strategy:
-      // Stage 1 — strict cuisine tag filter (fast & precise)
-      // Stage 2 — if < 8 results, fall back to broad all-restaurant query + name/tag scoring
-      let osmRestaurants: any[] = [];
-      try {
-        const cuisineRegex = config.osmTags.join("|");
+      // ── Reverse geocode for location name at any coordinates ─────────────────
+      const reverseGeocode = async (): Promise<string> => {
+        try {
+          const r = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=10`,
+            { headers: { 'User-Agent': 'Goatlist-FeedMe/1.0' }, signal: AbortSignal.timeout(5000) }
+          );
+          if (!r.ok) return `Near ${lat.toFixed(2)}, ${lng.toFixed(2)}`;
+          const d = await r.json();
+          const a = d.address || {};
+          const city  = a.city || a.town || a.village || a.suburb || a.county;
+          const state = a.state_code || a.state;
+          return city && state ? `${city}, ${state}` : (city || state || `Near ${lat.toFixed(2)}, ${lng.toFixed(2)}`);
+        } catch {
+          return `Near ${lat.toFixed(2)}, ${lng.toFixed(2)}`;
+        }
+      };
 
-        // Stage 1: strict cuisine filter
-        const strictQuery = `[out:json][timeout:20];(node["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng});way["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng}););out center;`;
-        const strictResp = await fetch("https://overpass-api.de/api/interpreter", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: "data=" + encodeURIComponent(strictQuery),
-          signal: AbortSignal.timeout(22000),
+      // ── Live OSM fetch — multi-amenity, parallel queries ─────────────────────
+      const fetchLiveOSM = async (): Promise<any[]> => {
+        const cuisineRegex = config.osmTags.join("|");
+        const amenities = `restaurant|cafe|fast_food|food_court`;
+        const endpoint = "https://overpass-api.de/api/interpreter";
+
+        // Helper to run one Overpass query with a timeout
+        const runQuery = async (query: string, label: string): Promise<any[]> => {
+          try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 28000);
+            const resp = await fetch(endpoint, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Accept": "*/*",
+                "User-Agent": "Goatlist-FeedMe/1.0",
+              },
+              body: "data=" + encodeURIComponent(query),
+              signal: controller.signal,
+            });
+            clearTimeout(timer);
+            if (!resp.ok) {
+              console.error(`Overpass ${label} HTTP ${resp.status}`);
+              return [];
+            }
+            const data = await resp.json();
+            console.log(`OSM ${label}: ${data.elements?.length ?? 0} elements`);
+            return data.elements || [];
+          } catch (e: any) {
+            console.error(`Overpass ${label} error:`, e?.message);
+            return [];
+          }
+        };
+
+        // Query A: cuisine-tagged venues across all food amenity types (precise)
+        const taggedQ = `[out:json][timeout:25];(node["amenity"~"^(${amenities})$"]["cuisine"~"${cuisineRegex}",i](around:${searchRadiusMeters},${lat},${lng});way["amenity"~"^(${amenities})$"]["cuisine"~"${cuisineRegex}",i](around:${searchRadiusMeters},${lat},${lng}););out center 200;`;
+
+        // Query B: ALL food venues in radius (for name/keyword scoring)
+        const broadQ = `[out:json][timeout:28];(node["amenity"~"^(${amenities})$"](around:${searchRadiusMeters},${lat},${lng});way["amenity"~"^(${amenities})$"](around:${searchRadiusMeters},${lat},${lng}););out center 400;`;
+
+        // Run both queries in parallel
+        const [taggedEls, broadEls] = await Promise.all([
+          runQuery(taggedQ, "tagged"),
+          runQuery(broadQ, "broad"),
+        ]);
+
+        // Merge & deduplicate by OSM element identity
+        const seenIds = new Set<string>();
+        const allElements: any[] = [];
+        for (const el of [...taggedEls, ...broadEls]) {
+          const key = `${el.type}_${el.id}`;
+          if (!seenIds.has(key)) { seenIds.add(key); allElements.push(el); }
+        }
+
+        console.log(`OSM: tagged=${taggedEls.length} broad=${broadEls.length} merged=${allElements.length}`);
+
+        const venues = allElements.map(osmToVenue).filter((v): v is any => v !== null);
+
+        // Apply proximity filter
+        const nearby = (typeof radiusMiles === 'number' && radiusMiles > 0)
+          ? venues.filter(v => v.distanceMiles <= radiusMiles)
+          : venues;
+
+        // Sort: exact cuisine match first → confidence → proximity
+        return nearby
+          .sort((a, b) => b.confidence !== a.confidence ? b.confidence - a.confidence : a.distance - b.distance)
+          .slice(0, 80);
+      };
+
+      // ── Run everything in parallel ────────────────────────────────────────────
+      const [communityResult, osmVenues, geoLocality] = await Promise.all([
+        storage.getRecommendations(lat, lng, cuisine, priceTier)
+          .catch(() => ({ hasCommunityData: false, communityResults: [], locality: null, powerRank: null })),
+        fetchLiveOSM().catch(e => { console.error("OSM fetch error:", e); return []; }),
+        reverseGeocode(),
+      ]);
+
+      // ── Build community result list ───────────────────────────────────────────
+      let communityResults: any[] = [];
+      if (communityResult.hasCommunityData) {
+        communityResults = communityResult.communityResults.map((r: any) => {
+          const vLat = r.venue?.lat, vLng = r.venue?.lng;
+          const dMi = (vLat != null && vLng != null)
+            ? Math.round(haversineDistanceMiles(lat, lng, vLat, vLng) * 10) / 10
+            : null;
+          return { ...r, venue: r.venue ? { ...r.venue, distanceMiles: dMi, sourceType: 'community' } : r.venue };
         });
 
-        let strictResults: any[] = [];
-        if (strictResp.ok) {
-          const d = await strictResp.json();
-          strictResults = (d.elements || [])
-            .map((el: any) => osmElementToVenue(el, cuisine))
-            .filter((r: any) => r && r.confidence >= 0.3);
+        if (typeof radiusMiles === 'number' && radiusMiles > 0) {
+          communityResults = communityResults.filter((r: any) =>
+            r.venue?.distanceMiles == null || r.venue.distanceMiles <= radiusMiles
+          );
         }
-
-        if (strictResults.length >= 8) {
-          // Enough tagged restaurants — use them
-          osmRestaurants = strictResults;
-        } else {
-          // Stage 2: broad all-restaurant search, filter by name/tag scoring
-          const broadQuery = `[out:json][timeout:25];(node["amenity"="restaurant"](around:${radius},${lat},${lng});way["amenity"="restaurant"](around:${radius},${lat},${lng}););out center;`;
-          const broadResp = await fetch("https://overpass-api.de/api/interpreter", {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: "data=" + encodeURIComponent(broadQuery),
-            signal: AbortSignal.timeout(27000),
-          });
-
-          if (broadResp.ok) {
-            const d = await broadResp.json();
-            const broadResults = (d.elements || [])
-              .map((el: any) => osmElementToVenue(el, cuisine))
-              .filter((r: any) => r !== null);
-
-            // Merge: include strict results (high confidence) + scored broad results
-            const strictIds = new Set(strictResults.map((r: any) => r.id));
-            const broadScored = broadResults
-              .filter((r: any) => !strictIds.has(r.id))
-              .map((r: any) => ({ ...r, confidence: calculateCuisineConfidence(r.name, r.cuisine, config.keywords) }))
-              .filter((r: any) => r.confidence > 0);
-
-            osmRestaurants = [...strictResults, ...broadScored];
-          } else {
-            osmRestaurants = strictResults;
-          }
-        }
-      } catch (e) {
-        console.error("Overpass API error:", e);
       }
-      
-      // Sort by confidence (descending), then score, then distance
-      const sortedRestaurants = osmRestaurants
-        .sort((a, b) => {
-          // First by confidence (higher is better)
-          if (b.confidence !== a.confidence) return b.confidence - a.confidence;
-          // Then by score (higher is better)
-          if (b.score !== a.score) return b.score - a.score;
-          // Finally by distance (closer is better)
-          return a.distance - b.distance;
-        })
-        .slice(0, 30);
-      
-      // Cache the results
-      if (sortedRestaurants.length > 0) {
-        await storage.setExternalCache(geohash, cuisine, JSON.stringify(sortedRestaurants));
-      }
-      
-      // Filter by price if specified
-      const filtered = priceTier 
-        ? sortedRestaurants.filter((r: any) => r.priceTier === priceTier)
-        : sortedRestaurants;
-      
-      res.json({
-        source: 'external',
-        locality: `Near ${lat.toFixed(2)}, ${lng.toFixed(2)}`,
-        results: filtered.map((r: any, index: number) => ({
-          rank: index + 1,
-          venue: r,
-          venueId: r.id,
-          points: r.score || 0,
-          votes: 0,
-          source: r.dataSource || 'external',
-        })),
-        cached: false,
+
+      // ── Merge: community first, then unique OSM venues ────────────────────────
+      const communityNameSet = new Set(
+        communityResults.map((r: any) => r.venue?.name?.toLowerCase().trim()).filter(Boolean)
+      );
+
+      const filteredOSM = osmVenues.filter(v => {
+        if (communityNameSet.has(v.name.toLowerCase().trim())) return false;
+        if (priceTier && v.priceTier !== priceTier) return false;
+        return true;
+      });
+
+      const liveResults = filteredOSM.map((v, idx) => ({
+        rank: communityResults.length + idx + 1,
+        venueId: v.id,
+        venue: v,
+        points: v.score || 0,
+        votes: 0,
+      }));
+
+      const allResults = [
+        ...communityResults.map((r: any, idx: number) => ({ ...r, rank: idx + 1 })),
+        ...liveResults,
+      ];
+
+      const source = communityResult.hasCommunityData && liveResults.length > 0 ? 'hybrid'
+        : communityResult.hasCommunityData ? 'community'
+        : 'external';
+
+      return res.json({
+        source,
+        locality: communityResult.locality?.name || geoLocality,
+        powerRank: communityResult.powerRank ?? undefined,
+        results: allResults,
+        totalVotes: (communityResult.powerRank as any)?.totalBallots || 0,
+        communityCount: communityResults.length,
+        liveCount: liveResults.length,
       });
     } catch (error: any) {
       console.error("Recommendations error:", error);

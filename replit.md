@@ -103,10 +103,15 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Additions
 
-### FEED ME — Expanded City Data (previously "I'm Hungry")
+### FEED ME — Hybrid Multi-Source Live Data
 - **Renamed** all "I'm Hungry" references → "FEED ME" across `Hungry.tsx`, `Home.tsx`, `WelcomeModal.tsx`, `KeyboardShortcutsModal.tsx`
-- **OSM two-stage fix** in `routes.ts`: Stage 1 strict cuisine-tag query; Stage 2 broad restaurant query + name/tag scoring if Stage 1 returns < 8 results. Uses `AbortSignal.timeout()` for safety.
-- **`server/seed-feedme.ts`** — 200+ curated restaurants across 12 cities: Boston, NYC, SF, LA, Chicago, Austin, Miami, Nashville, New Orleans, Seattle, Portland, Denver. 12 cuisine types (pizza, bbq, seafood, tacos, sushi, Italian, burgers, steakhouse, brunch, ramen, vegan, cocktails). Venues seeded with initial `hungryVenueScores` via direct bulk DB insert (no slow ballot simulation). Endpoint: `POST /api/seed/feedme` (idempotent).
+- **`server/seed-feedme.ts`** — 200+ curated restaurants across 12 cities: Boston, NYC, SF, LA, Chicago, Austin, Miami, Nashville, New Orleans, Seattle, Portland, Denver. 12 cuisine types. Endpoint: `POST /api/seed/feedme` (idempotent).
+- **Hybrid architecture** (`server/routes.ts`): Community PowerRank picks + live OpenStreetMap data always merged in parallel. Returns `source: 'community' | 'external' | 'hybrid'` with `communityCount` and `liveCount`.
+- **Live OSM multi-source fetch**: Queries `restaurant|cafe|fast_food|food_court` amenity types. Two parallel queries (cuisine-tagged + broad all-venues). Default 10-mile radius. Requires `Accept: */*` and `User-Agent` headers. Up to 80 live results merged below community picks.
+- **Proximity filter**: `½mi / 1mi / 3mi / 5mi / 10mi` buttons. Haversine formula calculates `distanceMiles` for every venue (community + live).
+- **Reverse geocode**: Nominatim resolves locality name for any worldwide coordinates.
+- **Expanded cuisine config**: 12 cuisines with broader OSM tags and richer keyword lists for better matching.
+- **Frontend section headers**: Community picks shown first with "Ranked" badge; live OSM results follow with "Also nearby from OpenStreetMap" divider and "Live" badge. Header shows `N Ranked` + `N Live` counts.
 
 
 
