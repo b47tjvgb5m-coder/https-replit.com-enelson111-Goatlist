@@ -4,6 +4,7 @@ import { Heart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
 import { Link } from "wouter";
+import { ShareButton } from "./ShareButton";
 
 interface KitCardProps {
   kit: any;
@@ -98,6 +99,13 @@ export function KitCard({ kit }: KitCardProps) {
               <Heart className="w-3.5 h-3.5" />
               <span>{kit.likes || 0}</span>
             </div>
+            <ShareButton
+              url={`/kit/${kit.id}`}
+              title={kit.title}
+              text={kit.description}
+              className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+              size="icon"
+            />
           </div>
         </CardFooter>
       </Card>

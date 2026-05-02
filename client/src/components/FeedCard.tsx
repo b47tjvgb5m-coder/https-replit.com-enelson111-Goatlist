@@ -1,8 +1,9 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Heart, MessageCircle, Share2, MoreHorizontal } from "lucide-react";
+import { Heart, MessageCircle, MoreHorizontal } from "lucide-react";
 import { GoatRank } from "./GoatRank";
 import { KitCard } from "./KitCard";
+import { ShareButton } from "./ShareButton";
 import { formatDistanceToNow } from "date-fns";
 import { useKit, useGoatRank } from "@/lib/hooks";
 
@@ -85,9 +86,12 @@ export function FeedCard({ item }: FeedCardProps) {
             <span>{item.comments || 0}</span>
           </Button>
         </div>
-        <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground gap-2 px-0">
-          <Share2 className="w-5 h-5" />
-        </Button>
+        <ShareButton
+          url={`/`}
+          title={item.content?.slice(0, 80) || "Check this out on Goatlist"}
+          text={item.content}
+          className="text-muted-foreground hover:text-foreground px-0"
+        />
       </div>
     </div>
   );

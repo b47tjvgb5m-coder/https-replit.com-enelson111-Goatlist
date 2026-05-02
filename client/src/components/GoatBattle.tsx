@@ -12,6 +12,7 @@ import {
   Send,
   X,
 } from "lucide-react";
+import { ShareButton } from "./ShareButton";
 
 const MAX_OPTIONS = 7;
 const MAX_COMMENT = 150;
@@ -311,16 +312,24 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
               <MessageCircle className="w-3.5 h-3.5" />
               <span>{totalComments} argument{totalComments !== 1 ? "s" : ""}</span>
             </button>
-            {votedId ? (
-              <div className="flex items-center gap-1.5 text-xs">
-                <Flame className="w-3.5 h-3.5 text-primary" />
-                <span className="text-muted-foreground">Voted! <span className="text-primary font-semibold">+15 REKO</span></span>
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Vote to earn <span className="text-primary font-semibold">+15 REKO</span>
-              </p>
-            )}
+            <div className="flex items-center gap-3">
+              {votedId ? (
+                <div className="flex items-center gap-1.5 text-xs">
+                  <Flame className="w-3.5 h-3.5 text-primary" />
+                  <span className="text-muted-foreground">Voted! <span className="text-primary font-semibold">+15 REKO</span></span>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Vote to earn <span className="text-primary font-semibold">+15 REKO</span>
+                </p>
+              )}
+              <ShareButton
+                url={`/`}
+                title={`${title} — Vote on Goatlist!`}
+                className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                size="icon"
+              />
+            </div>
           </div>
         </div>
       </div>
