@@ -4,7 +4,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Package, Vote, ArrowRight, Sparkles, Zap, Trophy } from "lucide-react";
+import { Package, Vote, ArrowRight, Sparkles, Zap, Trophy, FileEdit } from "lucide-react";
 import { GoatRanksIcon } from "@/components/GoatRanksIcon";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
@@ -39,6 +39,16 @@ const createOptions = [
     reward: "75 REKO per rank",
     badge: "New",
     href: "/create/rank"
+  },
+  {
+    id: "post2earn",
+    title: "Post2Earn",
+    description: "Share tips, reviews, how-tos & more — earn REKO for every quality post",
+    icon: FileEdit,
+    color: "from-pink-500 to-rose-500",
+    reward: "Up to 75 REKO per post",
+    badge: "Earn",
+    href: "/create/post"
   }
 ];
 
