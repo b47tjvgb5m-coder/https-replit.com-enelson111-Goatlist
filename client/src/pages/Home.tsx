@@ -189,7 +189,7 @@ export default function Home() {
                         <Utensils className="w-6 h-6 text-primary" />
                       </div>
                     </div>
-                    <span className="text-[10px] text-muted-foreground font-medium w-16 text-center truncate">FEED ME</span>
+                    <span className="text-[10px] text-muted-foreground font-medium w-16 text-center truncate">I'm Hungry</span>
                   </div>
                 </Link>
 
@@ -276,7 +276,7 @@ export default function Home() {
                       <Utensils className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                      <p className="font-bold text-white text-sm">FEED ME</p>
+                      <p className="font-bold text-white text-sm">I'm Hungry</p>
                       <p className="text-white/70 text-xs flex items-center gap-1">
                         <MapPin className="w-3 h-3" /> Find the best food near you
                       </p>

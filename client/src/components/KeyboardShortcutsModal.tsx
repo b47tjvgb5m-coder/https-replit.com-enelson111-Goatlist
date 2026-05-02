@@ -20,7 +20,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { key: "C", description: "Open Create dialog" },
       { key: "G then H", description: "Go to Home" },
       { key: "G then N", description: "Go to GoatNow" },
-      { key: "G then F", description: "Go to FEED ME" },
+      { key: "G then F", description: "Go to I'm Hungry" },
       { key: "G then T", description: "Go to Chat" },
       { key: "G then P", description: "Go to Profile" },
     ],

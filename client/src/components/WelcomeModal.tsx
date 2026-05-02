@@ -48,7 +48,7 @@ const FEATURES = [
     icon: MapPin,
     color: "text-rose-500",
     bg: "bg-rose-500/10",
-    title: "FEED ME",
+    title: "I'm Hungry",
     desc: "Find the best local spots, powered by community",
   },
   {
