@@ -20,10 +20,10 @@ export function Navbar() {
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b-2 border-border bg-background">
-      <div className="container mx-auto px-4 h-20 flex items-center justify-between gap-4">
+      <div className="container mx-auto px-4 h-24 flex items-center justify-between gap-4">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-3 group">
-          <div className="h-[72px] w-auto overflow-hidden group-hover:scale-105 transition-transform">
+          <div className="h-24 w-auto overflow-hidden group-hover:scale-105 transition-transform">
              <img src={goatLogo} alt="Goatlist" className="w-full h-full object-contain" />
           </div>
           <span className="font-heading font-bold text-2xl tracking-tighter text-foreground group-hover:text-primary transition-colors">
