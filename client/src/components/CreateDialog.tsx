@@ -234,7 +234,7 @@ export function CreateDialog() {
                     <ShoppingBag className="w-6 h-6 text-blue-600 dark:text-blue-400" />
                   </div>
                   <span className="font-bold">GoatKit</span>
-                  <span className="text-xs text-muted-foreground mt-1">Curate products</span>
+                  <span className="text-xs text-muted-foreground mt-1">Load Curated Kits, Earn Passive Income</span>
                 </button>
 
                 <button onClick={() => handleSelect("post")} data-testid="create-select-post2earn"
