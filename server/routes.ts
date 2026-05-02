@@ -504,74 +504,96 @@ export async function registerRoutes(
         return 0;
       };
       
-      // Fetch from OpenStreetMap Overpass API with STRICT cuisine filtering
+      // Helper: transform a raw OSM element into our venue shape
+      const osmElementToVenue = (el: any, fallbackCuisine: string) => {
+        const tags = el.tags || {};
+        const elLat = el.lat || el.center?.lat;
+        const elLng = el.lon || el.center?.lon;
+        if (!tags.name || !elLat || !elLng) return null;
+        const distance = calculateDistance(lat, lng, elLat, elLng);
+        const confidence = calculateCuisineConfidence(tags.name, tags.cuisine, config.keywords);
+        let derivedPriceTier = "$$";
+        if (tags["price:range"]) {
+          const p = tags["price:range"].toLowerCase();
+          if (p.includes("cheap") || p.includes("budget")) derivedPriceTier = "$";
+          else if (p.includes("expensive") || p.includes("upscale")) derivedPriceTier = "$$$";
+          else if (p.includes("fine") || p.includes("luxury")) derivedPriceTier = "$$$$";
+        }
+        const distancePenalty = Math.min(30, distance / 300);
+        return {
+          id: `osm_${el.id}`,
+          name: tags.name,
+          cuisine: tags.cuisine || fallbackCuisine,
+          priceTier: derivedPriceTier,
+          address: [tags["addr:housenumber"], tags["addr:street"], tags["addr:city"]]
+            .filter(Boolean).join(" ") || `${(distance / 1000).toFixed(1)}km away`,
+          lat: elLat,
+          lng: elLng,
+          image: null,
+          distance,
+          phone: tags.phone || tags["contact:phone"],
+          website: tags.website || tags["contact:website"],
+          openingHours: tags.opening_hours,
+          score: Math.round(50 - Math.min(30, distance / 300)),
+          confidence,
+          dataSource: 'openstreetmap',
+        };
+      };
+
+      // Fetch from OpenStreetMap with TWO-STAGE strategy:
+      // Stage 1 — strict cuisine tag filter (fast & precise)
+      // Stage 2 — if < 8 results, fall back to broad all-restaurant query + name/tag scoring
       let osmRestaurants: any[] = [];
       try {
         const cuisineRegex = config.osmTags.join("|");
-        
-        // STRICT query - only restaurants with matching cuisine tags
-        const overpassQuery = `
-          [out:json][timeout:25];
-          (
-            node["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng});
-            way["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng});
-          );
-          out center;
-        `;
 
-        const overpassResponse = await fetch("https://overpass-api.de/api/interpreter", {
+        // Stage 1: strict cuisine filter
+        const strictQuery = `[out:json][timeout:20];(node["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng});way["amenity"="restaurant"]["cuisine"~"${cuisineRegex}",i](around:${radius},${lat},${lng}););out center;`;
+        const strictResp = await fetch("https://overpass-api.de/api/interpreter", {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: "data=" + encodeURIComponent(overpassQuery),
+          body: "data=" + encodeURIComponent(strictQuery),
+          signal: AbortSignal.timeout(22000),
         });
 
-        if (overpassResponse.ok) {
-          const osmData = await overpassResponse.json();
-          
-          osmRestaurants = osmData.elements
-            .map((el: any) => {
-              const tags = el.tags || {};
-              const elLat = el.lat || el.center?.lat;
-              const elLng = el.lon || el.center?.lon;
-              
-              if (!tags.name) return null;
-              
-              const distance = calculateDistance(lat, lng, elLat, elLng);
-              const confidence = calculateCuisineConfidence(tags.name, tags.cuisine, config.keywords);
-              
-              // Determine price tier from OSM tags
-              let derivedPriceTier = "$$";
-              if (tags["price:range"]) {
-                const priceRange = tags["price:range"].toLowerCase();
-                if (priceRange.includes("cheap") || priceRange.includes("budget")) derivedPriceTier = "$";
-                else if (priceRange.includes("expensive") || priceRange.includes("upscale")) derivedPriceTier = "$$$";
-                else if (priceRange.includes("fine") || priceRange.includes("luxury")) derivedPriceTier = "$$$$";
-              }
-              
-              // Base score on distance only (OSM has no ratings)
-              const distancePenalty = Math.min(30, distance / 300);
-              const score = Math.round(50 - distancePenalty);
-              
-              return {
-                id: `osm_${el.id}`,
-                name: tags.name,
-                cuisine: tags.cuisine || cuisine,
-                priceTier: derivedPriceTier,
-                address: [tags["addr:housenumber"], tags["addr:street"], tags["addr:city"]]
-                  .filter(Boolean).join(" ") || `${distance}m away`,
-                lat: elLat,
-                lng: elLng,
-                image: null,
-                distance,
-                phone: tags.phone || tags["contact:phone"],
-                website: tags.website || tags["contact:website"],
-                openingHours: tags.opening_hours,
-                score,
-                confidence,
-                dataSource: 'openstreetmap',
-              };
-            })
-            .filter((r: any) => r && r.confidence >= 0.4);
+        let strictResults: any[] = [];
+        if (strictResp.ok) {
+          const d = await strictResp.json();
+          strictResults = (d.elements || [])
+            .map((el: any) => osmElementToVenue(el, cuisine))
+            .filter((r: any) => r && r.confidence >= 0.3);
+        }
+
+        if (strictResults.length >= 8) {
+          // Enough tagged restaurants — use them
+          osmRestaurants = strictResults;
+        } else {
+          // Stage 2: broad all-restaurant search, filter by name/tag scoring
+          const broadQuery = `[out:json][timeout:25];(node["amenity"="restaurant"](around:${radius},${lat},${lng});way["amenity"="restaurant"](around:${radius},${lat},${lng}););out center;`;
+          const broadResp = await fetch("https://overpass-api.de/api/interpreter", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: "data=" + encodeURIComponent(broadQuery),
+            signal: AbortSignal.timeout(27000),
+          });
+
+          if (broadResp.ok) {
+            const d = await broadResp.json();
+            const broadResults = (d.elements || [])
+              .map((el: any) => osmElementToVenue(el, cuisine))
+              .filter((r: any) => r !== null);
+
+            // Merge: include strict results (high confidence) + scored broad results
+            const strictIds = new Set(strictResults.map((r: any) => r.id));
+            const broadScored = broadResults
+              .filter((r: any) => !strictIds.has(r.id))
+              .map((r: any) => ({ ...r, confidence: calculateCuisineConfidence(r.name, r.cuisine, config.keywords) }))
+              .filter((r: any) => r.confidence > 0);
+
+            osmRestaurants = [...strictResults, ...broadScored];
+          } else {
+            osmRestaurants = strictResults;
+          }
         }
       } catch (e) {
         console.error("Overpass API error:", e);
@@ -1365,6 +1387,17 @@ export async function registerRoutes(
         res.json({ message: "V2 influencers + posts seeded", ...result });
       } catch (error: any) {
         console.error("Influencer v2 seed error:", error);
+        res.status(500).json({ error: error.message, stack: error.stack });
+      }
+    });
+
+    app.post("/api/seed/feedme", async (req, res) => {
+      try {
+        const { seedFeedMe } = await import("./seed-feedme");
+        const result = await seedFeedMe();
+        res.json({ message: "FEED ME expanded data seeded", ...result });
+      } catch (error: any) {
+        console.error("FEED ME seed error:", error);
         res.status(500).json({ error: error.message, stack: error.stack });
       }
     });

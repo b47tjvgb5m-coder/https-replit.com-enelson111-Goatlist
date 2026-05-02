@@ -103,6 +103,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Additions
 
+### FEED ME — Expanded City Data (previously "I'm Hungry")
+- **Renamed** all "I'm Hungry" references → "FEED ME" across `Hungry.tsx`, `Home.tsx`, `WelcomeModal.tsx`, `KeyboardShortcutsModal.tsx`
+- **OSM two-stage fix** in `routes.ts`: Stage 1 strict cuisine-tag query; Stage 2 broad restaurant query + name/tag scoring if Stage 1 returns < 8 results. Uses `AbortSignal.timeout()` for safety.
+- **`server/seed-feedme.ts`** — 200+ curated restaurants across 12 cities: Boston, NYC, SF, LA, Chicago, Austin, Miami, Nashville, New Orleans, Seattle, Portland, Denver. 12 cuisine types (pizza, bbq, seafood, tacos, sushi, Italian, burgers, steakhouse, brunch, ramen, vegan, cocktails). Venues seeded with initial `hungryVenueScores` via direct bulk DB insert (no slow ballot simulation). Endpoint: `POST /api/seed/feedme` (idempotent).
+
+
+
 ### Social Share Button (`client/src/components/ShareButton.tsx`)
 - Reusable animated popover with X (Twitter), Facebook, WhatsApp, LinkedIn, Copy Link, and native share (mobile)
 - Wired into `FeedCard` (action bar), `KitCard` (footer), and `GoatBattle` (footer next to REKO callout)

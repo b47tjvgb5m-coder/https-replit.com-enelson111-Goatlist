@@ -240,7 +240,7 @@ export default function Hungry() {
             >
               <Utensils className="w-10 h-10 text-white" />
             </motion.div>
-            <h1 className="text-3xl font-heading font-bold mb-2">I'm Hungry</h1>
+            <h1 className="text-3xl font-heading font-bold mb-2">FEED ME</h1>
             <p className="text-muted-foreground text-sm">
               Pick a cuisine and price range — we'll find the best spots near you
             </p>
