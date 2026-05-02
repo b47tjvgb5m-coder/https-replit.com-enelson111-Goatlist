@@ -246,7 +246,7 @@ export function CreateDialog() {
                     <Zap className="w-6 h-6 text-pink-600 dark:text-pink-400" />
                   </div>
                   <span className="font-bold">Post2Earn</span>
-                  <span className="text-xs text-muted-foreground mt-1">Share & earn REKO</span>
+                  <span className="text-xs text-muted-foreground mt-1">Help your Tribe. Earn REKO today</span>
                 </button>
               </motion.div>
 
