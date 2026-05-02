@@ -97,13 +97,20 @@ export default function Home() {
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       {/* ── Instagram-style compact top header ── */}
       <header className="sticky top-0 z-50 bg-background border-b border-border">
-        {/* Row 1: Logo + actions */}
-        <div className="flex items-center justify-between px-4 h-14">
+        {/* Row 1: Logo | Create (center) | Actions */}
+        <div className="relative flex items-center justify-between px-4 h-14">
+          {/* Left: Logo */}
           <Link href="/" className="flex items-center gap-2">
             <img src={goatLogo} alt="Goatlist" className="h-8 w-auto dark:invert" />
             <span className="font-heading font-black text-xl tracking-tighter hidden sm:block">Goatlist</span>
           </Link>
 
+          {/* Center: Create button (absolutely centered) */}
+          <div className="absolute left-1/2 -translate-x-1/2">
+            <CreateDialog />
+          </div>
+
+          {/* Right: REKO + actions */}
           <div className="flex items-center gap-1">
             <div className="hidden sm:flex items-center gap-1.5 bg-foreground text-background px-3 py-1.5 rounded-full text-xs font-mono font-bold">
               <img src={rekoIcon} alt="REKO" className="w-4 h-4" />
@@ -120,40 +127,7 @@ export default function Home() {
 
         {/* Row 2: Tab switcher */}
         <div className="flex items-stretch border-t border-border/50">
-          {/* Left tabs: Feed + GoatKits */}
-          {tabs.slice(0, 2).map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                data-testid={`tab-${tab.id}`}
-                className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-semibold transition-all relative ${
-                  isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Icon className={`w-4 h-4 ${isActive ? tab.color : ""}`} />
-                <span className="hidden sm:inline">{tab.label}</span>
-                <span className="sm:hidden">{tab.mobileLabel}</span>
-                {isActive && (
-                  <motion.div
-                    layoutId="activeTabIndicator"
-                    className={`absolute bottom-0 left-0 right-0 h-0.5 ${tab.activeColor}`}
-                    transition={{ type: "spring", stiffness: 500, damping: 40 }}
-                  />
-                )}
-              </button>
-            );
-          })}
-
-          {/* Center: Create button */}
-          <div className="flex items-center justify-center px-2 py-1.5">
-            <CreateDialog />
-          </div>
-
-          {/* Right tabs: GoatRanks + GoatNow */}
-          {tabs.slice(2).map((tab) => {
+          {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
