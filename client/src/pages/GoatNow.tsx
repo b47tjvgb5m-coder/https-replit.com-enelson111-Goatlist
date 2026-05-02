@@ -289,7 +289,7 @@ export function GoatNowContent() {
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -30 }}
           transition={{ duration: 0.22, ease: "easeOut" }}
-          className="px-3 py-4"
+          className="px-4 py-4 max-w-sm mx-auto"
         >
           {/* Header */}
           <div className="flex items-center gap-2 mb-4 px-1">
@@ -303,7 +303,7 @@ export function GoatNowContent() {
           </div>
 
           {/* 3×4 grid */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
             {CATEGORIES.map((cat, i) => (
               <motion.button
                 key={cat.id}
