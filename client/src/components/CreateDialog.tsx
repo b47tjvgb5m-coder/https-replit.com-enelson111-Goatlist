@@ -225,7 +225,7 @@ export function CreateDialog() {
                     <Trophy className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />
                   </div>
                   <span className="font-bold">GoatRank</span>
-                  <span className="text-xs text-muted-foreground mt-1">Start a debate</span>
+                  <span className="text-xs text-muted-foreground mt-1">Goat of X? Settle the Debate</span>
                 </button>
 
                 <button onClick={() => handleSelect("kit")} data-testid="create-select-kit"
