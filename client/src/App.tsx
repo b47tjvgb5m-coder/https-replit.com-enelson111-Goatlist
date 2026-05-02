@@ -18,6 +18,7 @@ import Whitepaper from "@/pages/Whitepaper";
 import Deck from "@/pages/Deck";
 import RanksLocation from "@/pages/RanksLocation";
 import { KeyboardShortcutsModal } from "@/components/KeyboardShortcutsModal";
+import { WelcomeModal } from "@/components/WelcomeModal";
 
 function isTyping(): boolean {
   const tag = document.activeElement?.tagName?.toLowerCase();
@@ -134,6 +135,7 @@ function App() {
         <TooltipProvider>
           <Toaster />
           <GlobalShortcuts />
+          <WelcomeModal />
           <Router />
         </TooltipProvider>
       </QueryClientProvider>
