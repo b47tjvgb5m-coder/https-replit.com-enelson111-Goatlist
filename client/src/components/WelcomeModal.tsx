@@ -6,7 +6,7 @@ import { useLocation } from "wouter";
 import goatLogo from "@assets/official_logo.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 
-const STORAGE_KEY = "goatlist_welcomed_v2";
+const STORAGE_KEY = "goatlist_welcomed_v3";
 
 const FEATURES = [
   {

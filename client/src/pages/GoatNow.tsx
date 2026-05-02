@@ -1,116 +1,28 @@
-import { useState, useRef, useCallback } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Navbar } from "@/components/Navbar";
 import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Heart, MessageCircle, Share2, ChevronDown, ChevronUp, Sparkles, Users } from "lucide-react";
-import { currentUser } from "@/lib/mockData";
+import { Heart, MessageCircle, Share2, ChevronDown, Tv, Users } from "lucide-react";
 
 const CATEGORIES = [
-  {
-    id: "movies",
-    label: "Movies & TV",
-    emoji: "🎬",
-    image: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=600&h=400&fit=crop",
-    picks: 42,
-    color: "from-red-500/80 to-black/60",
-  },
-  {
-    id: "books",
-    label: "Books",
-    emoji: "📚",
-    image: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=600&h=400&fit=crop",
-    picks: 31,
-    color: "from-amber-500/80 to-black/60",
-  },
-  {
-    id: "music",
-    label: "Music",
-    emoji: "🎵",
-    image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&h=400&fit=crop",
-    picks: 58,
-    color: "from-purple-500/80 to-black/60",
-  },
-  {
-    id: "podcasts",
-    label: "Podcasts",
-    emoji: "🎙️",
-    image: "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=600&h=400&fit=crop",
-    picks: 24,
-    color: "from-blue-500/80 to-black/60",
-  },
-  {
-    id: "travel",
-    label: "Travel",
-    emoji: "✈️",
-    image: "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600&h=400&fit=crop",
-    picks: 37,
-    color: "from-teal-500/80 to-black/60",
-  },
-  {
-    id: "food",
-    label: "Food & Dining",
-    emoji: "🍽️",
-    image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&h=400&fit=crop",
-    picks: 63,
-    color: "from-orange-500/80 to-black/60",
-  },
-  {
-    id: "gaming",
-    label: "Gaming",
-    emoji: "🎮",
-    image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=600&h=400&fit=crop",
-    picks: 29,
-    color: "from-green-500/80 to-black/60",
-  },
-  {
-    id: "fashion",
-    label: "Fashion",
-    emoji: "👗",
-    image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600&h=400&fit=crop",
-    picks: 45,
-    color: "from-pink-500/80 to-black/60",
-  },
-  {
-    id: "tech",
-    label: "Tech",
-    emoji: "💻",
-    image: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=600&h=400&fit=crop",
-    picks: 51,
-    color: "from-cyan-500/80 to-black/60",
-  },
-  {
-    id: "fitness",
-    label: "Fitness",
-    emoji: "💪",
-    image: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=600&h=400&fit=crop",
-    picks: 33,
-    color: "from-lime-500/80 to-black/60",
-  },
-  {
-    id: "sports",
-    label: "Sports",
-    emoji: "⚽",
-    image: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600&h=400&fit=crop",
-    picks: 40,
-    color: "from-yellow-500/80 to-black/60",
-  },
-  {
-    id: "finance",
-    label: "Finance",
-    emoji: "💰",
-    image: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=600&h=400&fit=crop",
-    picks: 22,
-    color: "from-emerald-500/80 to-black/60",
-  },
+  { id: "movies", label: "Movies & TV", emoji: "🎬", image: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=600&h=400&fit=crop", picks: 42, color: "from-red-500/80 to-black/60" },
+  { id: "books", label: "Books", emoji: "📚", image: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=600&h=400&fit=crop", picks: 31, color: "from-amber-500/80 to-black/60" },
+  { id: "music", label: "Music", emoji: "🎵", image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&h=400&fit=crop", picks: 58, color: "from-purple-500/80 to-black/60" },
+  { id: "podcasts", label: "Podcasts", emoji: "🎙️", image: "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=600&h=400&fit=crop", picks: 24, color: "from-blue-500/80 to-black/60" },
+  { id: "travel", label: "Travel", emoji: "✈️", image: "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600&h=400&fit=crop", picks: 37, color: "from-teal-500/80 to-black/60" },
+  { id: "food", label: "Food & Dining", emoji: "🍽️", image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&h=400&fit=crop", picks: 63, color: "from-orange-500/80 to-black/60" },
+  { id: "gaming", label: "Gaming", emoji: "🎮", image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=600&h=400&fit=crop", picks: 29, color: "from-green-500/80 to-black/60" },
+  { id: "fashion", label: "Fashion", emoji: "👗", image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600&h=400&fit=crop", picks: 45, color: "from-pink-500/80 to-black/60" },
+  { id: "tech", label: "Tech", emoji: "💻", image: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=600&h=400&fit=crop", picks: 51, color: "from-cyan-500/80 to-black/60" },
+  { id: "fitness", label: "Fitness", emoji: "💪", image: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=600&h=400&fit=crop", picks: 33, color: "from-lime-500/80 to-black/60" },
+  { id: "sports", label: "Sports", emoji: "⚽", image: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600&h=400&fit=crop", picks: 40, color: "from-yellow-500/80 to-black/60" },
+  { id: "finance", label: "Finance", emoji: "💰", image: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=600&h=400&fit=crop", picks: 22, color: "from-emerald-500/80 to-black/60" },
 ];
 
-const TRIBE_POSTS: Record<string, Array<{
-  id: string; author: { name: string; handle: string; avatar: string };
-  title: string; body: string; rating: number; likes: number; comments: number;
-}>> = {
+const TRIBE_POSTS: Record<string, Array<{ id: string; author: { name: string; handle: string; avatar: string }; title: string; body: string; rating: number; likes: number; comments: number }>> = {
   movies: [
     { id: "m1", author: { name: "Jules Passport", handle: "julespassport", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=JulesPassport&backgroundColor=ffd5dc" }, title: "Dune: Part Two", body: "Cinematography is unreal. Villeneuve did it again — the sound design alone is worth the IMAX ticket. Best blockbuster of the decade so far.", rating: 5, likes: 84, comments: 12 },
     { id: "m2", author: { name: "Cash Clover", handle: "cashclover", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=CashClover&backgroundColor=d1f4d0" }, title: "The Brutalist", body: "Three and a half hours and I'd watch it again tomorrow. Adrien Brody's performance is the best I've seen in 20 years.", rating: 5, likes: 61, comments: 9 },
@@ -161,7 +73,7 @@ const TRIBE_POSTS: Record<string, Array<{
     { id: "fa3", author: { name: "Tony Tokens", handle: "tonytokens", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=TonyTokens&backgroundColor=b6e3f4" }, title: "On Cloudmonster 2 (Running)", body: "Not just for runners. Most comfortable everyday sneaker I've worn. The cushioning is absurd and it doesn't look athletic like Hokas.", rating: 4, likes: 123, comments: 21 },
   ],
   tech: [
-    { id: "te1", author: { name: "Dev Diana", handle: "devdiana", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=DevDiana&backgroundColor=d1f4d0" }, title: "M4 MacBook Pro 14\"", body: "Apple Silicon is now so fast that CPU is genuinely not a bottleneck for anything I do. Battery is offensive — 18 hours real-world. Buy this.", rating: 5, likes: 341, comments: 67 },
+    { id: "te1", author: { name: "Dev Diana", handle: "devdiana", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=DevDiana&backgroundColor=d1f4d0" }, title: 'M4 MacBook Pro 14"', body: "Apple Silicon is now so fast that CPU is genuinely not a bottleneck for anything I do. Battery is offensive — 18 hours real-world. Buy this.", rating: 5, likes: 341, comments: 67 },
     { id: "te2", author: { name: "AI Archer", handle: "aiarcher", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=AIArcher&backgroundColor=ffdfbf" }, title: "Claude Sonnet 3.7", body: "Anthropic quietly shipped the best reasoning model. Extended thinking mode on complex problems is genuinely mind-bending. Use it for code review and long-form analysis.", rating: 5, likes: 278, comments: 59 },
     { id: "te3", author: { name: "Nico Nomad", handle: "niconws", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=NicoNomad&backgroundColor=ffdfbf" }, title: "Starlink Mini", body: "40Mbps+ from a remote island. Weighs 1.1kg. Changed remote work forever. If you travel to places with bad internet, just get this.", rating: 5, likes: 212, comments: 44 },
     { id: "te4", author: { name: "Dev Diana", handle: "devdiana", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=DevDiana&backgroundColor=d1f4d0" }, title: "Obsidian (Note-taking)", body: "Switched from Notion a year ago. Local-first, markdown, bidirectional links. My second brain is finally working. The graph view is addictive.", rating: 5, likes: 189, comments: 37 },
@@ -243,11 +155,9 @@ function CategorySection({ category, isOpen, onToggle }: {
   const [page, setPage] = useState(1);
   const visiblePosts = posts.slice(0, page * PAGE_SIZE);
   const hasMore = visiblePosts.length < posts.length;
-  const loaderRef = useRef<HTMLDivElement | null>(null);
 
   return (
     <div className="rounded-2xl overflow-hidden border border-border bg-card" data-testid={`category-${category.id}`}>
-      {/* Thumbnail header — always visible, clickable */}
       <button
         className="w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         onClick={onToggle}
@@ -271,14 +181,13 @@ function CategorySection({ category, isOpen, onToggle }: {
                 <span className="text-white/80 text-xs font-medium">{category.picks} Tribe picks</span>
               </div>
             </div>
-            <div className={`w-8 h-8 rounded-full bg-white/20 backdrop-blur flex items-center justify-center transition-transform ${isOpen ? "rotate-180" : ""}`}>
+            <div className={`w-8 h-8 rounded-full bg-white/20 backdrop-blur flex items-center justify-center transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}>
               <ChevronDown className="w-4 h-4 text-white" />
             </div>
           </div>
         </div>
       </button>
 
-      {/* Expanded posts */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -288,10 +197,10 @@ function CategorySection({ category, isOpen, onToggle }: {
             transition={{ duration: 0.25, ease: "easeInOut" }}
             className="overflow-hidden"
           >
-            <div className="p-4 space-y-3 border-t border-border/50">
+            <div className="p-3 space-y-3">
               {posts.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground text-sm">
-                  No Tribe picks yet for this category. Be first!
+                  No picks yet — be the first!
                 </div>
               ) : (
                 <>
@@ -318,69 +227,72 @@ function CategorySection({ category, isOpen, onToggle }: {
   );
 }
 
-export default function GoatNowPage() {
-  const [openCategory, setOpenCategory] = useState<string | null>("movies");
+const TRIBE_MEMBERS = [
+  { name: "Jules", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=JulesPassport&backgroundColor=ffd5dc" },
+  { name: "Cash", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=CashClover&backgroundColor=d1f4d0" },
+  { name: "Mav", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=MavFitness&backgroundColor=b6e3f4" },
+  { name: "Kai", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=DrKGains&backgroundColor=ffd5dc" },
+  { name: "Diana", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=DevDiana&backgroundColor=d1f4d0" },
+  { name: "Nico", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=NicoNomad&backgroundColor=ffdfbf" },
+  { name: "Maya", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=MayaRuns&backgroundColor=ffd5dc" },
+];
 
+export function GoatNowContent() {
+  const [openCategory, setOpenCategory] = useState<string | null>("movies");
   const toggle = (id: string) => setOpenCategory(prev => prev === id ? null : id);
 
   return (
+    <div className="max-w-2xl mx-auto px-4 py-4">
+      {/* Header */}
+      <div className="mb-5">
+        <div className="flex items-center gap-2.5 mb-1">
+          <div className="w-9 h-9 rounded-xl bg-purple-500/10 flex items-center justify-center">
+            <Tv className="w-5 h-5 text-purple-500" />
+          </div>
+          <h1 className="font-heading font-bold text-2xl">GoatNow</h1>
+          <Badge variant="secondary" className="text-xs">Tribe picks</Badge>
+        </div>
+        <p className="text-sm text-muted-foreground pl-[46px]">
+          What your Tribe is watching, reading, listening to, and loving right now.
+        </p>
+      </div>
+
+      {/* Tribe following strip */}
+      <div className="flex items-center gap-3 mb-5 p-3 bg-secondary/30 rounded-xl border border-border overflow-x-auto scrollbar-hide">
+        <span className="text-xs text-muted-foreground font-medium flex-shrink-0">Your Tribe</span>
+        {TRIBE_MEMBERS.map(({ name, avatar }) => (
+          <div key={name} className="flex flex-col items-center gap-1 flex-shrink-0">
+            <Avatar className="w-8 h-8 ring-2 ring-purple-500/20">
+              <AvatarImage src={avatar} />
+              <AvatarFallback className="text-xs">{name[0]}</AvatarFallback>
+            </Avatar>
+            <span className="text-[10px] text-muted-foreground">{name}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Category list */}
+      <div className="space-y-3">
+        {CATEGORIES.map((cat) => (
+          <CategorySection
+            key={cat.id}
+            category={cat}
+            isOpen={openCategory === cat.id}
+            onToggle={() => toggle(cat.id)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function GoatNowPage() {
+  return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Navbar />
-
-      <main className="container mx-auto px-4 py-6">
-        <div className="max-w-2xl mx-auto">
-
-          {/* Header */}
-          <div className="mb-6">
-            <div className="flex items-center gap-2.5 mb-1">
-              <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
-                <Sparkles className="w-5 h-5 text-primary" />
-              </div>
-              <h1 className="font-heading font-bold text-2xl">GoatNow</h1>
-              <Badge variant="secondary" className="text-xs">Tribe picks</Badge>
-            </div>
-            <p className="text-sm text-muted-foreground pl-11.5">
-              What your Tribe is watching, reading, listening to, and loving right now.
-            </p>
-          </div>
-
-          {/* Tribe following strip */}
-          <div className="flex items-center gap-3 mb-6 p-3 bg-secondary/30 rounded-xl border border-border overflow-x-auto scrollbar-hide">
-            <span className="text-xs text-muted-foreground font-medium flex-shrink-0">Your Tribe</span>
-            {[
-              { name: "Jules", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=JulesPassport&backgroundColor=ffd5dc" },
-              { name: "Cash", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=CashClover&backgroundColor=d1f4d0" },
-              { name: "Mav", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=MavFitness&backgroundColor=b6e3f4" },
-              { name: "Kai", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=DrKGains&backgroundColor=ffd5dc" },
-              { name: "Diana", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=DevDiana&backgroundColor=d1f4d0" },
-              { name: "Nico", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=NicoNomad&backgroundColor=ffdfbf" },
-              { name: "Maya", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=MayaRuns&backgroundColor=ffd5dc" },
-            ].map(({ name, avatar }) => (
-              <div key={name} className="flex flex-col items-center gap-1 flex-shrink-0">
-                <Avatar className="w-8 h-8 ring-2 ring-primary/20">
-                  <AvatarImage src={avatar} />
-                  <AvatarFallback className="text-xs">{name[0]}</AvatarFallback>
-                </Avatar>
-                <span className="text-[10px] text-muted-foreground">{name}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Category list */}
-          <div className="space-y-3">
-            {CATEGORIES.map((cat) => (
-              <CategorySection
-                key={cat.id}
-                category={cat}
-                isOpen={openCategory === cat.id}
-                onToggle={() => toggle(cat.id)}
-              />
-            ))}
-          </div>
-
-        </div>
+      <main>
+        <GoatNowContent />
       </main>
-
       <BottomNav />
     </div>
   );

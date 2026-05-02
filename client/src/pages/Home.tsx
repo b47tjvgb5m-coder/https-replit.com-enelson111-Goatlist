@@ -38,18 +38,21 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { SearchBar } from "@/components/SearchBar";
 import { battles, BATTLE_CATEGORIES, totalVotes, KNOWN_LOCATIONS } from "@/data/battles";
 import { useUserLocation } from "@/lib/useUserLocation";
+import { GoatNowContent } from "@/pages/GoatNow";
+import { Tv } from "lucide-react";
 
-type Tab = "goatnow" | "kits" | "battles";
+type Tab = "feed" | "kits" | "battles" | "goatnow";
 
 const tabs: { id: Tab; label: string; mobileLabel: string; icon: React.ComponentType<{ className?: string }>; color: string; activeColor: string }[] = [
-  { id: "goatnow", label: "MyGoatlist", mobileLabel: "Feed", icon: Sparkles, color: "text-blue-500", activeColor: "bg-blue-500" },
+  { id: "feed", label: "MyGoatlist", mobileLabel: "Feed", icon: Sparkles, color: "text-blue-500", activeColor: "bg-blue-500" },
   { id: "kits", label: "GoatKits", mobileLabel: "Kits", icon: ShoppingBag, color: "text-primary", activeColor: "bg-primary" },
   { id: "battles", label: "GoatRanks", mobileLabel: "Ranks", icon: GoatRanksIcon, color: "text-amber-500", activeColor: "bg-amber-500" },
+  { id: "goatnow", label: "GoatNow", mobileLabel: "Now", icon: Tv, color: "text-purple-500", activeColor: "bg-purple-500" },
 ];
 
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState<Tab>("goatnow");
+  const [activeTab, setActiveTab] = useState<Tab>("feed");
   const [battleCategory, setBattleCategory] = useState<string>("All");
   const [lprOpen, setLprOpen] = useState(false);
   const [lprLocationFilter, setLprLocationFilter] = useState(false);
@@ -77,9 +80,10 @@ export default function Home() {
       const ce = (document.activeElement as HTMLElement)?.isContentEditable;
       if (tag === "input" || tag === "textarea" || tag === "select" || ce) return;
 
-      if (e.key === "1") { setActiveTab("goatnow"); e.preventDefault(); }
+      if (e.key === "1") { setActiveTab("feed"); e.preventDefault(); }
       else if (e.key === "2") { setActiveTab("kits"); e.preventDefault(); }
       else if (e.key === "3") { setActiveTab("battles"); e.preventDefault(); }
+      else if (e.key === "4") { setActiveTab("goatnow"); e.preventDefault(); }
       else if (e.key === "l" || e.key === "L") {
         if (activeTab === "battles") { setLprOpen((v) => !v); e.preventDefault(); }
         else { setActiveTab("battles"); setLprOpen(true); e.preventDefault(); }
@@ -156,7 +160,7 @@ export default function Home() {
         >
 
           {/* ═══ MyGoatlist Tab ═══ */}
-          {activeTab === "goatnow" && (
+          {activeTab === "feed" && (
             <div className="max-w-2xl mx-auto">
               {/* Stories-style horizontal row */}
               <div className="flex gap-3 px-4 py-4 overflow-x-auto scrollbar-hide border-b border-border/40">
@@ -298,6 +302,9 @@ export default function Home() {
               )}
             </div>
           )}
+
+          {/* ═══ GoatNow Tab ═══ */}
+          {activeTab === "goatnow" && <GoatNowContent />}
 
           {/* ═══ GoatRanks Tab ═══ */}
           {activeTab === "battles" && (
