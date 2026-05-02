@@ -1402,6 +1402,18 @@ export async function registerRoutes(
         res.status(500).json({ error: error.message, stack: error.stack });
       }
     });
+
+    // Seed 10 rich influencer kits with images + ASINs (idempotent)
+    app.post("/api/seed/kits", async (req, res) => {
+      try {
+        const { seedKits } = await import("./seed-kits");
+        const result = await seedKits();
+        res.json({ message: "Influencer kits seeded", ...result });
+      } catch (error: any) {
+        console.error("Kit seed error:", error);
+        res.status(500).json({ error: error.message, stack: error.stack });
+      }
+    });
   }
 
   return httpServer;

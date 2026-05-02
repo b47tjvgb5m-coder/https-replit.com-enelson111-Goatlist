@@ -284,10 +284,8 @@ export default function KitDetail() {
 
       <main className="container mx-auto px-4 py-8">
         {/* Back */}
-        <Link href="/kits">
-          <a className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors gap-1">
-            <ArrowLeft className="w-4 h-4" /> Back to Kits
-          </a>
+        <Link href="/kits" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors gap-1">
+          <ArrowLeft className="w-4 h-4" /> Back to Kits
         </Link>
 
         {/* Header */}
