@@ -270,7 +270,7 @@ export function CreateDialog() {
                 {type === "rank" && (
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <Label>Rank Title</Label>
+                      <Label>Settle the Debate. Vote your GOAT.</Label>
                       <Input placeholder="e.g. Best Pizza in NYC" data-testid="input-rank-title" />
                     </div>
                     <div className="space-y-2">
