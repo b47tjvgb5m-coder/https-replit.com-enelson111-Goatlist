@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { currentUser } from "@/lib/mockData";
+import { GoatRanksIcon } from "@/components/GoatRanksIcon";
 import {
-  Swords,
   Flame,
   Plus,
   MessageCircle,
@@ -130,12 +130,12 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
         data-testid={`battle-card-${id}`}
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-red-500 to-orange-500 px-4 py-2.5 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 px-4 py-2.5 flex items-center justify-between border-b border-amber-500/30">
           <div className="flex items-center gap-2">
-            <Swords className="w-4 h-4 text-white" />
-            <span className="font-heading font-bold text-white text-sm">GoatRank</span>
+            <GoatRanksIcon size={16} className="text-amber-400" />
+            <span className="font-heading font-bold text-white text-sm tracking-wide">GoatRank</span>
           </div>
-          <Badge className="bg-white/20 text-white border-none text-xs">{category}</Badge>
+          <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs">{category}</Badge>
         </div>
 
         <div className="p-4">

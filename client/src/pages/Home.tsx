@@ -1,4 +1,5 @@
 import { useState } from "react";
+import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "wouter";
 import { useKits, useFeed } from "@/lib/hooks";
@@ -12,7 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Sparkles,
-  Swords,
   ShoppingBag,
   Utensils,
   MapPin,
@@ -26,6 +26,7 @@ import {
   BarChart2,
   X,
 } from "lucide-react";
+import { GoatRanksIcon } from "@/components/GoatRanksIcon";
 import goatLogo from "@assets/official_logo.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import { currentUser } from "@/lib/mockData";
@@ -35,10 +36,10 @@ import { SearchBar } from "@/components/SearchBar";
 
 type Tab = "goatnow" | "kits" | "battles";
 
-const tabs: { id: Tab; label: string; icon: typeof Sparkles; color: string; activeColor: string }[] = [
+const tabs: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }>; color: string; activeColor: string }[] = [
   { id: "goatnow", label: "GoatNow", icon: Sparkles, color: "text-blue-500", activeColor: "bg-blue-500" },
   { id: "kits", label: "GoatKits", icon: ShoppingBag, color: "text-primary", activeColor: "bg-primary" },
-  { id: "battles", label: "GoatRanks", icon: Swords, color: "text-red-500", activeColor: "bg-red-500" },
+  { id: "battles", label: "GoatRanks", icon: GoatRanksIcon, color: "text-amber-500", activeColor: "bg-amber-500" },
 ];
 
 const battles = [
@@ -324,8 +325,9 @@ export default function Home() {
               {/* Header */}
               <div className="flex items-center justify-between mb-5">
                 <div>
-                  <div className="inline-flex items-center gap-2 bg-gradient-to-r from-red-500 to-orange-500 text-white px-4 py-1.5 rounded-full font-bold text-sm mb-2">
-                    <Swords className="w-3.5 h-3.5" /> GoatRanks
+                  <div className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-gray-800 text-white px-4 py-1.5 rounded-full font-bold text-sm mb-2 border border-amber-500/40 shadow-sm shadow-amber-500/10">
+                    <GoatRanksIcon size={14} className="text-amber-400" />
+                    <span className="bg-gradient-to-r from-amber-400 to-orange-400 bg-clip-text text-transparent tracking-wide">GoatRanks</span>
                   </div>
                   <h2 className="text-xl font-heading font-black">Vote. Defend. Crown the GOAT. 🐐</h2>
                   <p className="text-muted-foreground text-xs mt-0.5">
@@ -379,7 +381,7 @@ export default function Home() {
 
               {filteredBattles.length === 0 && (
                 <div className="text-center py-16 text-muted-foreground">
-                  <Swords className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                  <GoatRanksIcon size={40} className="mx-auto mb-3 opacity-30" />
                   <p className="font-medium">No battles in this category yet</p>
                 </div>
               )}

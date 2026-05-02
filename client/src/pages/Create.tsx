@@ -4,7 +4,8 @@ import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Package, Swords, Vote, ArrowRight, Sparkles, Zap, Trophy } from "lucide-react";
+import { Package, Vote, ArrowRight, Sparkles, Zap, Trophy } from "lucide-react";
+import { GoatRanksIcon } from "@/components/GoatRanksIcon";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 
@@ -33,8 +34,8 @@ const createOptions = [
     id: "battle",
     title: "Launch a GoatRank",
     description: "Set up a multi-option showdown and let the community crown the GOAT",
-    icon: Swords,
-    color: "from-red-500 to-pink-500",
+    icon: GoatRanksIcon,
+    color: "from-amber-500 to-orange-500",
     reward: "75 REKO per rank",
     badge: "New",
     href: "/create/rank"
