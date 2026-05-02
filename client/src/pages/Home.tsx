@@ -7,7 +7,7 @@ import { GoatBattle } from "@/components/GoatBattle";
 import { BottomNav } from "@/components/BottomNav";
 import { useKits, useFeed } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Flame, Compass, Loader2, Swords, Vote, Utensils, MapPin, Sparkles } from "lucide-react";
+import { ArrowRight, Flame, Compass, Loader2, Swords, Vote, Utensils, MapPin, Sparkles, FileText, Play } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
@@ -238,6 +238,14 @@ export default function Home() {
       <footer className="bg-black text-white py-12 hidden md:block">
         <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="font-heading font-bold text-2xl tracking-tight">GOATLIST</div>
+          <div className="flex items-center gap-4">
+            <Link href="/whitepaper" className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors">
+              <FileText className="w-4 h-4" /> Whitepaper
+            </Link>
+            <Link href="/deck" className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors">
+              <Play className="w-4 h-4" /> Overview Deck
+            </Link>
+          </div>
           <div className="text-sm text-gray-400">© 2025 Goatlist. All rights reserved.</div>
         </div>
       </footer>
