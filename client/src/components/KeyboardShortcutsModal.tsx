@@ -19,6 +19,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { key: "/", description: "Focus search bar" },
       { key: "C", description: "Open Create dialog" },
       { key: "G then H", description: "Go to Home" },
+      { key: "G then N", description: "Go to GoatNow" },
       { key: "G then F", description: "Go to FEED ME" },
       { key: "G then T", description: "Go to Chat" },
       { key: "G then P", description: "Go to Profile" },
@@ -27,7 +28,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     group: "GoatRanks",
     shortcuts: [
-      { key: "1", description: "Switch to GoatNow tab" },
+      { key: "1", description: "Switch to MyGoatlist tab" },
       { key: "2", description: "Switch to GoatKits tab" },
       { key: "3", description: "Switch to GoatRanks tab" },
       { key: "L", description: "Open Live Power Rankings" },

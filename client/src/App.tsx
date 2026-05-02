@@ -11,6 +11,7 @@ import KitDetail from "@/pages/KitDetail";
 import Kits from "@/pages/Kits";
 import Profile from "@/pages/Profile";
 import MyGoatlist from "@/pages/MyGoatlist";
+import GoatNow from "@/pages/GoatNow";
 import Search from "@/pages/Search";
 import Create from "@/pages/Create";
 import Hungry from "@/pages/Hungry";
@@ -81,6 +82,7 @@ function GlobalShortcuts() {
           t: "/chat", T: "/chat",
           p: "/profile", P: "/profile",
           s: "/search", S: "/search",
+          n: "/goatnow", N: "/goatnow",
         };
         if (nav[key]) {
           navigate(nav[key]);
@@ -113,6 +115,7 @@ function Router() {
       <Route path="/kits" component={Kits} />
       <Route path="/kit/:id" component={KitDetail} />
       <Route path="/lists" component={MyGoatlist} />
+      <Route path="/goatnow" component={GoatNow} />
       <Route path="/search" component={Search} />
       <Route path="/create" component={Create} />
       <Route path="/create/kit" component={Create} />

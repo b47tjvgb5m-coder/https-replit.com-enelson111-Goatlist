@@ -1,20 +1,27 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Sparkles, ShoppingBag, Trophy, MessageCircle, MapPin, Zap } from "lucide-react";
+import { X, Sparkles, ShoppingBag, Trophy, MessageCircle, MapPin, Zap, Tv } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import goatLogo from "@assets/official_logo.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 
-const STORAGE_KEY = "goatlist_welcomed_v1";
+const STORAGE_KEY = "goatlist_welcomed_v2";
 
 const FEATURES = [
   {
     icon: Sparkles,
     color: "text-blue-500",
     bg: "bg-blue-500/10",
-    title: "GoatNow Feed",
-    desc: "Discover trending content from top creators",
+    title: "MyGoatlist",
+    desc: "Your personalized feed from top creators",
+  },
+  {
+    icon: Tv,
+    color: "text-violet-500",
+    bg: "bg-violet-500/10",
+    title: "GoatNow",
+    desc: "Tribe picks for Movies, Books, Music & more",
   },
   {
     icon: ShoppingBag,

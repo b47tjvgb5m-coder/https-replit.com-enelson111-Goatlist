@@ -1,10 +1,10 @@
 import { Link, useLocation } from "wouter";
-import { Home, List, Search, User, PlusCircle, MessageCircle } from "lucide-react";
+import { Home, Tv, Search, User, PlusCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { path: "/", icon: Home, label: "Home" },
-  { path: "/chat", icon: MessageCircle, label: "Chat" },
+  { path: "/goatnow", icon: Tv, label: "GoatNow" },
   { path: "/create", icon: PlusCircle, label: "Create", isCenter: true },
   { path: "/search", icon: Search, label: "Search" },
   { path: "/profile", icon: User, label: "Profile" },

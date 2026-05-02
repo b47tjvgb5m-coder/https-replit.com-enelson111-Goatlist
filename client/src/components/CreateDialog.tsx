@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -194,6 +194,8 @@ export function CreateDialog() {
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[840px] p-0 overflow-hidden gap-0 bg-background border-border">
+        <DialogTitle className="sr-only">Creator Studio</DialogTitle>
+        <DialogDescription className="sr-only">Create posts, GoatKits, GoatRanks, and more.</DialogDescription>
 
         {/* Banner */}
         <div className="relative h-28 w-full overflow-hidden flex-shrink-0">

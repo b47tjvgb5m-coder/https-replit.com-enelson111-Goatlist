@@ -41,10 +41,10 @@ import { useUserLocation } from "@/lib/useUserLocation";
 
 type Tab = "goatnow" | "kits" | "battles";
 
-const tabs: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }>; color: string; activeColor: string }[] = [
-  { id: "goatnow", label: "GoatNow", icon: Sparkles, color: "text-blue-500", activeColor: "bg-blue-500" },
-  { id: "kits", label: "GoatKits", icon: ShoppingBag, color: "text-primary", activeColor: "bg-primary" },
-  { id: "battles", label: "GoatRanks", icon: GoatRanksIcon, color: "text-amber-500", activeColor: "bg-amber-500" },
+const tabs: { id: Tab; label: string; mobileLabel: string; icon: React.ComponentType<{ className?: string }>; color: string; activeColor: string }[] = [
+  { id: "goatnow", label: "MyGoatlist", mobileLabel: "Feed", icon: Sparkles, color: "text-blue-500", activeColor: "bg-blue-500" },
+  { id: "kits", label: "GoatKits", mobileLabel: "Kits", icon: ShoppingBag, color: "text-primary", activeColor: "bg-primary" },
+  { id: "battles", label: "GoatRanks", mobileLabel: "Ranks", icon: GoatRanksIcon, color: "text-amber-500", activeColor: "bg-amber-500" },
 ];
 
 
@@ -131,7 +131,7 @@ export default function Home() {
               >
                 <Icon className={`w-4 h-4 ${isActive ? tab.color : ""}`} />
                 <span className="hidden sm:inline">{tab.label}</span>
-                <span className="sm:hidden">{tab.label.replace("Goat", "")}</span>
+                <span className="sm:hidden">{tab.mobileLabel}</span>
                 {isActive && (
                   <motion.div
                     layoutId="activeTabIndicator"
@@ -155,7 +155,7 @@ export default function Home() {
           transition={{ duration: 0.18 }}
         >
 
-          {/* ═══ GoatNow Tab ═══ */}
+          {/* ═══ MyGoatlist Tab ═══ */}
           {activeTab === "goatnow" && (
             <div className="max-w-2xl mx-auto">
               {/* Stories-style horizontal row */}
