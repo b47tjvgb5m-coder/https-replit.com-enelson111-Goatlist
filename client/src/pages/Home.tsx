@@ -36,7 +36,7 @@ type Tab = "goatnow" | "kits" | "battles";
 const tabs: { id: Tab; label: string; icon: typeof Sparkles; color: string; activeColor: string }[] = [
   { id: "goatnow", label: "GoatNow", icon: Sparkles, color: "text-blue-500", activeColor: "bg-blue-500" },
   { id: "kits", label: "GoatKits", icon: ShoppingBag, color: "text-primary", activeColor: "bg-primary" },
-  { id: "battles", label: "Battles", icon: Swords, color: "text-red-500", activeColor: "bg-red-500" },
+  { id: "battles", label: "GoatRanks", icon: Swords, color: "text-red-500", activeColor: "bg-red-500" },
 ];
 
 const battles = [
@@ -315,15 +315,15 @@ export default function Home() {
             </div>
           )}
 
-          {/* ═══ GoatBattles Tab ═══ */}
+          {/* ═══ GoatRanks Tab ═══ */}
           {activeTab === "battles" && (
             <div className="max-w-2xl mx-auto px-4 py-4">
               {/* Header */}
               <div className="text-center mb-6">
                 <div className="inline-flex items-center gap-2 bg-gradient-to-r from-red-500 to-orange-500 text-white px-5 py-2 rounded-full font-bold text-sm mb-3">
-                  <Swords className="w-4 h-4" /> GoatBattles
+                  <Swords className="w-4 h-4" /> GoatRanks
                 </div>
-                <h2 className="text-2xl font-heading font-black">Vote. Defend. Battle.</h2>
+                <h2 className="text-2xl font-heading font-black">Vote. Defend. Crown the GOAT. 🐐</h2>
                 <p className="text-muted-foreground text-sm mt-1">
                   Crowdsource the GOAT in any category — earn <span className="text-primary font-semibold">15 REKO</span> per vote
                 </p>
@@ -373,7 +373,7 @@ export default function Home() {
 
               <div className="text-center py-8">
                 <Button variant="outline" size="sm" className="gap-2">
-                  <Flame className="w-4 h-4 text-orange-500" /> Load More Battles
+                  <Flame className="w-4 h-4 text-orange-500" /> Load More GoatRanks
                 </Button>
               </div>
             </div>

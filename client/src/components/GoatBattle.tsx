@@ -3,10 +3,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { currentUser } from "@/lib/mockData";
 import {
   Swords,
   Flame,
-  Trophy,
   Plus,
   MessageCircle,
   Send,
@@ -16,8 +16,12 @@ import {
 const MAX_OPTIONS = 7;
 const MAX_COMMENT = 150;
 
+const EMOJI_QUICK = ["🔥", "🐐", "👑", "💪", "🎯", "💯", "😤", "👏", "⚡", "🎉", "🤔", "❌"];
+
 interface Comment {
   user: string;
+  handle: string;
+  avatar: string;
   text: string;
 }
 
@@ -35,8 +39,6 @@ export interface GoatBattleProps {
   options: BattleOption[];
   onVote?: (battleId: string, optionId: string) => void;
 }
-
-const SAMPLE_USERS = ["@mikej", "@sarahc", "@jordansp", "@alex_r", "@goat_fan"];
 
 export function GoatBattle({ id, title, category, options: initialOptions, onVote }: GoatBattleProps) {
   const [options, setOptions] = useState<BattleOption[]>(
@@ -97,14 +99,25 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
   const handlePostComment = () => {
     const text = commentDraft.trim();
     if (!text || !argsOptId) return;
+    const newComment: Comment = {
+      user: currentUser.name,
+      handle: currentUser.handle,
+      avatar: currentUser.avatar ?? "",
+      text,
+    };
     setOptions((prev) =>
       prev.map((o) =>
         o.id === argsOptId
-          ? { ...o, comments: [{ user: "@you", text }, ...(o.comments ?? [])] }
+          ? { ...o, comments: [newComment, ...(o.comments ?? [])] }
           : o
       )
     );
     setCommentDraft("");
+  };
+
+  const insertEmoji = (emoji: string) => {
+    if (commentDraft.length >= MAX_COMMENT) return;
+    setCommentDraft((d) => (d + emoji).slice(0, MAX_COMMENT));
   };
 
   const totalComments = options.reduce((s, o) => s + (o.comments?.length ?? 0), 0);
@@ -120,7 +133,7 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
         <div className="bg-gradient-to-r from-red-500 to-orange-500 px-4 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Swords className="w-4 h-4 text-white" />
-            <span className="font-heading font-bold text-white text-sm">GoatBattle</span>
+            <span className="font-heading font-bold text-white text-sm">GoatRank</span>
           </div>
           <Badge className="bg-white/20 text-white border-none text-xs">{category}</Badge>
         </div>
@@ -129,7 +142,7 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
           {/* Title */}
           <h3 className="font-heading font-bold text-base mb-4">{title}</h3>
 
-          {/* Options — always show votes + % */}
+          {/* Options */}
           <div className="space-y-2">
             {options.map((opt) => {
               const pct = getPct(opt);
@@ -155,7 +168,7 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
                     whileTap={!votedId ? { scale: 0.995 } : {}}
                     data-testid={`battle-option-${opt.id}`}
                   >
-                    {/* Progress bar fill — always visible */}
+                    {/* Progress bar fill */}
                     <motion.div
                       className={cn(
                         "absolute inset-y-0 left-0 rounded-xl",
@@ -167,15 +180,11 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
                     />
 
                     <div className="relative flex items-center px-3 py-2.5 gap-3">
-                      {/* Vote indicator dot */}
+                      {/* Vote dot */}
                       <div
                         className={cn(
                           "w-4 h-4 rounded-full border-2 flex-shrink-0 transition-all",
-                          !votedId
-                            ? "border-border"
-                            : isVoted
-                            ? "border-primary bg-primary"
-                            : "border-border/40"
+                          !votedId ? "border-border" : isVoted ? "border-primary bg-primary" : "border-border/40"
                         )}
                       >
                         {isVoted && (
@@ -188,23 +197,23 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
                       </div>
 
                       {/* Option name */}
-                      <span
-                        className={cn(
-                          "flex-1 text-sm font-medium truncate",
-                          isVoted && "text-primary font-semibold"
-                        )}
-                      >
+                      <span className={cn("flex-1 text-sm font-medium truncate", isVoted && "text-primary font-semibold")}>
                         {opt.name}
                       </span>
 
-                      {/* Trophy for leader */}
+                      {/* 🐐 for leader */}
                       {isLeader && (
-                        <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }}>
-                          <Trophy className="w-4 h-4 text-yellow-500 flex-shrink-0" />
-                        </motion.div>
+                        <motion.span
+                          initial={{ scale: 0, rotate: -20 }}
+                          animate={{ scale: 1, rotate: 0 }}
+                          className="text-base flex-shrink-0"
+                          title="Current GOAT"
+                        >
+                          🐐
+                        </motion.span>
                       )}
 
-                      {/* Vote count + % — ALWAYS visible */}
+                      {/* Vote count + % — always visible */}
                       <div className="flex items-center gap-1.5 flex-shrink-0">
                         <span className="text-[11px] text-muted-foreground tabular-nums">
                           {vcount.toLocaleString()}
@@ -221,7 +230,7 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
                         </motion.span>
                       </div>
 
-                      {/* Arguments bubble — clickable, stops vote propagation */}
+                      {/* Arguments bubble */}
                       <button
                         onClick={(e) => { e.stopPropagation(); openArgs(opt.id); }}
                         className="flex items-center gap-1 flex-shrink-0 rounded-full bg-secondary/60 hover:bg-primary/10 hover:text-primary px-2 py-0.5 transition-colors"
@@ -330,23 +339,23 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
               onClick={() => setArgsOpen(false)}
             />
 
-            {/* Sheet */}
+            {/* Bottom sheet */}
             <motion.div
               key="sheet"
-              initial={{ opacity: 0, y: 60 }}
+              initial={{ opacity: 0, y: 80 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 60 }}
+              exit={{ opacity: 0, y: 80 }}
               transition={{ type: "spring", stiffness: 380, damping: 38 }}
-              className="fixed bottom-0 left-0 right-0 z-50 bg-background rounded-t-2xl border-t border-border shadow-2xl max-h-[75vh] flex flex-col"
-              style={{ maxWidth: 640, margin: "0 auto" }}
+              className="fixed bottom-0 left-0 right-0 z-50 bg-background rounded-t-2xl border-t border-border shadow-2xl flex flex-col"
+              style={{ maxWidth: 640, margin: "0 auto", maxHeight: "78vh" }}
             >
-              {/* Handle */}
-              <div className="flex justify-center pt-3 pb-1">
+              {/* Drag handle */}
+              <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
                 <div className="w-10 h-1 rounded-full bg-border" />
               </div>
 
               {/* Modal header */}
-              <div className="flex items-center justify-between px-4 pb-3 border-b border-border">
+              <div className="flex items-center justify-between px-4 pb-3 border-b border-border flex-shrink-0">
                 <div>
                   <h4 className="font-heading font-bold text-base">Arguments</h4>
                   <p className="text-xs text-muted-foreground truncate max-w-[260px]">{title}</p>
@@ -361,7 +370,7 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
               </div>
 
               {/* Option tabs */}
-              <div className="flex gap-2 px-4 pt-3 overflow-x-auto scrollbar-hide flex-shrink-0">
+              <div className="flex gap-2 px-4 pt-3 pb-2 overflow-x-auto scrollbar-hide flex-shrink-0">
                 {options.map((o) => (
                   <button
                     key={o.id}
@@ -384,35 +393,80 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
                 ))}
               </div>
 
-              {/* Comments feed */}
-              <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 min-h-0">
+              {/* Scrollable comments feed */}
+              <div className="flex-1 overflow-y-auto px-4 py-2 space-y-3 min-h-0">
                 {argsOpt && (argsOpt.comments ?? []).length > 0 ? (
                   (argsOpt.comments ?? []).map((c, i) => (
-                    <div key={i} className="flex gap-2.5 items-start">
-                      <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary/40 to-orange-400/40 flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-primary">
-                        {c.user.slice(1, 3).toUpperCase()}
-                      </div>
-                      <div>
-                        <span className="text-[11px] font-semibold text-primary">{c.user}</span>
-                        <p className="text-sm text-foreground leading-snug mt-0.5">{c.text}</p>
+                    <div key={i} className="flex gap-3 items-start">
+                      {c.avatar ? (
+                        <img
+                          src={c.avatar}
+                          alt={c.user}
+                          className="w-8 h-8 rounded-full flex-shrink-0 object-cover bg-secondary"
+                        />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary/40 to-orange-400/40 flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-primary">
+                          {c.user.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-xs font-semibold text-foreground">{c.user}</span>
+                          <span className="text-[10px] text-muted-foreground">{c.handle}</span>
+                        </div>
+                        <p className="text-sm text-foreground leading-snug mt-0.5 break-words">{c.text}</p>
                       </div>
                     </div>
                   ))
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground">
+                  <div className="text-center py-10 text-muted-foreground">
                     <MessageCircle className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                    <p className="text-sm">No arguments yet — be first!</p>
+                    <p className="text-sm font-medium">No arguments yet</p>
+                    <p className="text-xs mt-1">Be the first to make your case!</p>
                   </div>
                 )}
               </div>
 
-              {/* Comment input */}
-              <div className="px-4 pb-6 pt-2 border-t border-border flex-shrink-0">
+              {/* Emoji quick-pick + comment input */}
+              <div className="px-4 pt-2 pb-6 border-t border-border flex-shrink-0 space-y-2">
+                {/* Current user row */}
+                <div className="flex items-center gap-2">
+                  <img
+                    src={currentUser.avatar}
+                    alt={currentUser.name}
+                    className="w-7 h-7 rounded-full object-cover bg-secondary flex-shrink-0"
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    <span className="font-semibold text-foreground">{currentUser.name}</span>
+                    {" · "}{currentUser.handle}
+                  </span>
+                </div>
+
+                {/* Emoji quick-pick row */}
+                <div className="flex gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+                  {EMOJI_QUICK.map((e) => (
+                    <button
+                      key={e}
+                      onClick={() => insertEmoji(e)}
+                      className="flex-shrink-0 text-lg hover:scale-125 transition-transform leading-none"
+                      data-testid={`emoji-${e}`}
+                    >
+                      {e}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Text input */}
                 <div className="relative">
                   <textarea
                     value={commentDraft}
                     onChange={(e) => setCommentDraft(e.target.value.slice(0, MAX_COMMENT))}
-                    onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handlePostComment(); } }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        handlePostComment();
+                      }
+                    }}
                     placeholder={argsOpt ? `Make your case for "${argsOpt.name}"…` : "Select an option above…"}
                     rows={2}
                     disabled={!argsOptId}

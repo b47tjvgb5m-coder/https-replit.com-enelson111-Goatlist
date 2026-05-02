@@ -31,13 +31,13 @@ const createOptions = [
   },
   {
     id: "battle",
-    title: "Launch a GoatBattle",
-    description: "Set up a head-to-head showdown between two products",
+    title: "Launch a GoatRank",
+    description: "Set up a multi-option showdown and let the community crown the GOAT",
     icon: Swords,
     color: "from-red-500 to-pink-500",
-    reward: "75 REKO per battle",
+    reward: "75 REKO per rank",
     badge: "New",
-    href: "/create/battle"
+    href: "/create/rank"
   }
 ];
 
