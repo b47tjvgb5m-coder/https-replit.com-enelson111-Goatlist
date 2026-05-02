@@ -23,6 +23,8 @@ import {
   Flame,
   FileText,
   Play,
+  BarChart2,
+  X,
 } from "lucide-react";
 import goatLogo from "@assets/official_logo.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
@@ -112,6 +114,7 @@ const totalVotes = (b: typeof battles[number]) => b.options.reduce((s, o) => s +
 export default function Home() {
   const [activeTab, setActiveTab] = useState<Tab>("goatnow");
   const [battleCategory, setBattleCategory] = useState<string>("All");
+  const [lprOpen, setLprOpen] = useState(false);
   const { data: kits, isLoading: kitsLoading } = useKits();
   const { data: feed, isLoading: feedLoading } = useFeed();
 
@@ -319,14 +322,24 @@ export default function Home() {
           {activeTab === "battles" && (
             <div className="max-w-2xl mx-auto px-4 py-4">
               {/* Header */}
-              <div className="text-center mb-6">
-                <div className="inline-flex items-center gap-2 bg-gradient-to-r from-red-500 to-orange-500 text-white px-5 py-2 rounded-full font-bold text-sm mb-3">
-                  <Swords className="w-4 h-4" /> GoatRanks
+              <div className="flex items-center justify-between mb-5">
+                <div>
+                  <div className="inline-flex items-center gap-2 bg-gradient-to-r from-red-500 to-orange-500 text-white px-4 py-1.5 rounded-full font-bold text-sm mb-2">
+                    <Swords className="w-3.5 h-3.5" /> GoatRanks
+                  </div>
+                  <h2 className="text-xl font-heading font-black">Vote. Defend. Crown the GOAT. 🐐</h2>
+                  <p className="text-muted-foreground text-xs mt-0.5">
+                    Earn <span className="text-primary font-semibold">15 REKO</span> per vote
+                  </p>
                 </div>
-                <h2 className="text-2xl font-heading font-black">Vote. Defend. Crown the GOAT. 🐐</h2>
-                <p className="text-muted-foreground text-sm mt-1">
-                  Crowdsource the GOAT in any category — earn <span className="text-primary font-semibold">15 REKO</span> per vote
-                </p>
+                <button
+                  onClick={() => setLprOpen(true)}
+                  className="flex-shrink-0 flex items-center gap-1.5 bg-gradient-to-r from-yellow-400 to-orange-500 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-md hover:scale-105 active:scale-95 transition-transform"
+                  data-testid="lpr-open-btn"
+                >
+                  <BarChart2 className="w-3.5 h-3.5" />
+                  Live Rankings
+                </button>
               </div>
 
               {/* Category pills */}
@@ -399,6 +412,135 @@ export default function Home() {
       </footer>
 
       <BottomNav />
+
+      {/* ── Live Power Rankings Modal ── */}
+      <AnimatePresence>
+        {lprOpen && (
+          <>
+            <motion.div
+              key="lpr-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+              onClick={() => setLprOpen(false)}
+            />
+            <motion.div
+              key="lpr-sheet"
+              initial={{ opacity: 0, y: 80 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 80 }}
+              transition={{ type: "spring", stiffness: 380, damping: 38 }}
+              className="fixed bottom-0 left-0 right-0 z-50 bg-background rounded-t-2xl border-t border-border shadow-2xl flex flex-col"
+              style={{ maxWidth: 640, margin: "0 auto", maxHeight: "85vh" }}
+            >
+              {/* Handle */}
+              <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
+                <div className="w-10 h-1 rounded-full bg-border" />
+              </div>
+
+              {/* Modal header */}
+              <div className="flex items-center justify-between px-4 pb-3 border-b border-border flex-shrink-0">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center">
+                    <BarChart2 className="w-4 h-4 text-white" />
+                  </div>
+                  <div>
+                    <h4 className="font-heading font-black text-base leading-tight">Live Power Rankings</h4>
+                    <p className="text-[11px] text-muted-foreground">
+                      {battleCategory === "All" ? "All Categories" : battleCategory} · {filteredBattles.length} GoatRanks
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setLprOpen(false)}
+                  className="p-1.5 rounded-full hover:bg-secondary transition-colors"
+                  data-testid="lpr-close-btn"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Scrollable leaderboard */}
+              <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4 min-h-0">
+                {filteredBattles.map((battle, bi) => {
+                  const tv = totalVotes(battle);
+                  const ranked = [...battle.options]
+                    .sort((a, b) => b.votes - a.votes)
+                    .slice(0, 5);
+                  return (
+                    <div key={battle.id} className="rounded-xl border border-border overflow-hidden">
+                      {/* Battle title bar */}
+                      <div className="flex items-center justify-between bg-secondary/40 px-3 py-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-xs font-mono text-muted-foreground flex-shrink-0">#{bi + 1}</span>
+                          <span className="font-heading font-bold text-sm truncate">{battle.title}</span>
+                        </div>
+                        <Badge variant="outline" className="text-[10px] flex-shrink-0 ml-2">{battle.category}</Badge>
+                      </div>
+
+                      {/* Ranked options */}
+                      <div className="divide-y divide-border/40">
+                        {ranked.map((opt, rank) => {
+                          const pct = tv > 0 ? Math.round((opt.votes / tv) * 100) : 0;
+                          const isGoat = rank === 0;
+                          return (
+                            <div key={opt.id} className={`flex items-center gap-3 px-3 py-2 ${isGoat ? "bg-yellow-500/5" : ""}`}>
+                              {/* Rank number / GOAT emoji */}
+                              <div className="w-6 flex-shrink-0 text-center">
+                                {isGoat ? (
+                                  <span className="text-base">🐐</span>
+                                ) : (
+                                  <span className={`text-xs font-bold tabular-nums ${rank === 1 ? "text-muted-foreground" : "text-muted-foreground/50"}`}>
+                                    {rank + 1}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Option name + bar */}
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between mb-0.5 gap-2">
+                                  <span className={`text-xs font-medium truncate ${isGoat ? "text-yellow-600 dark:text-yellow-400 font-semibold" : ""}`}>
+                                    {opt.name}
+                                  </span>
+                                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                                    <span className="text-[10px] text-muted-foreground tabular-nums">{opt.votes.toLocaleString()}</span>
+                                    <span className={`text-xs font-bold tabular-nums min-w-[32px] text-right ${isGoat ? "text-yellow-600 dark:text-yellow-400" : "text-muted-foreground"}`}>
+                                      {pct}%
+                                    </span>
+                                  </div>
+                                </div>
+                                {/* Progress bar */}
+                                <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
+                                  <motion.div
+                                    className={`h-full rounded-full ${isGoat ? "bg-gradient-to-r from-yellow-400 to-orange-500" : "bg-muted-foreground/30"}`}
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${pct}%` }}
+                                    transition={{ duration: 0.6, delay: rank * 0.08, ease: "easeOut" }}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Footer note */}
+              <div className="px-4 py-3 border-t border-border flex-shrink-0 flex items-center justify-between">
+                <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse inline-block" />
+                  Updates live with every vote
+                </span>
+                <span className="text-[11px] text-muted-foreground">Top 5 per rank</span>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
