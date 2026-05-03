@@ -1,15 +1,12 @@
 import { Link, useLocation } from "wouter";
-import { Home, Tv, MessageSquare, User, PlusCircle } from "lucide-react";
+import { Home, Tv, Bot, User, PlusCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { mockConversations } from "@/lib/mockData";
-
-const UNREAD = mockConversations.reduce((n, c) => n + c.unreadCount, 0);
 
 const navItems = [
   { path: "/", icon: Home, label: "Home" },
   { path: "/goatnow", icon: Tv, label: "GoatNow" },
   { path: "/create", icon: PlusCircle, label: "Create", isCenter: true },
-  { path: "/messages", icon: MessageSquare, label: "Messages", badge: UNREAD },
+  { path: "/chat", icon: Bot, label: "Chat" },
   { path: "/profile", icon: User, label: "Profile" },
 ];
 
