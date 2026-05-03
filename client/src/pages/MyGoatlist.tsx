@@ -11,7 +11,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Plus, X, Heart, Share2, ExternalLink, Sparkles, Package,
   ShoppingBag, TrendingUp, Zap, BarChart3, Eye, Star,
-  Edit3, Trash2, ArrowUpRight, Trophy, Crown, BookOpen
+  Edit3, Trash2, ArrowUpRight, Trophy, Crown, BookOpen,
+  Tv, Link2, Send, ChevronDown, ChevronUp, Check
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation } from "wouter";
@@ -37,6 +38,36 @@ const sampleWishlist: WishlistItem[] = [
   { id: "3", name: "Casual Hats", brand: "New Era", price: 3999, category: "Fashion" },
   { id: "4", name: "American Poetic Bicycle", brand: "Trek", price: 89999, category: "Sports" },
 ];
+
+// GoatNow categories (mirrors GoatNow page)
+const GOATNOW_CATEGORIES = [
+  { id: "movies",   label: "Movies & TV",   emoji: "🎬", color: "bg-red-500/10 border-red-500/30 text-red-600" },
+  { id: "books",    label: "Books",          emoji: "📚", color: "bg-amber-500/10 border-amber-500/30 text-amber-600" },
+  { id: "music",    label: "Music",          emoji: "🎵", color: "bg-purple-500/10 border-purple-500/30 text-purple-600" },
+  { id: "podcasts", label: "Podcasts",       emoji: "🎙️", color: "bg-blue-500/10 border-blue-500/30 text-blue-600" },
+  { id: "travel",   label: "Travel",         emoji: "✈️", color: "bg-teal-500/10 border-teal-500/30 text-teal-600" },
+  { id: "food",     label: "Food & Dining",  emoji: "🍽️", color: "bg-orange-500/10 border-orange-500/30 text-orange-600" },
+  { id: "gaming",   label: "Gaming",         emoji: "🎮", color: "bg-green-500/10 border-green-500/30 text-green-600" },
+  { id: "fashion",  label: "Fashion",        emoji: "👗", color: "bg-pink-500/10 border-pink-500/30 text-pink-600" },
+  { id: "tech",     label: "Tech",           emoji: "💻", color: "bg-cyan-500/10 border-cyan-500/30 text-cyan-600" },
+  { id: "fitness",  label: "Fitness",        emoji: "💪", color: "bg-lime-500/10 border-lime-500/30 text-lime-600" },
+  { id: "sports",   label: "Sports",         emoji: "⚽", color: "bg-yellow-500/10 border-yellow-500/30 text-yellow-600" },
+  { id: "finance",  label: "Finance",        emoji: "💰", color: "bg-emerald-500/10 border-emerald-500/30 text-emerald-600" },
+];
+
+const GOATNOW_STORAGE_KEY = "goatlist_my_goatnow_posts";
+
+interface GoatNowPost {
+  id: string;
+  categoryId: string;
+  title: string;
+  body: string;
+  link?: string;
+  rating: number;
+  likes: number;
+  comments: number;
+  createdAt: string;
+}
 
 // Mock analytics data
 const MOCK_ANALYTICS = {
@@ -74,6 +105,50 @@ export default function MyGoatlistPage() {
   const [showTutorial, setShowTutorial] = useState(false);
   const [, navigate] = useLocation();
   const { toast } = useToast();
+
+  // GoatNow tab state
+  const [gnPosts, setGnPosts] = useState<GoatNowPost[]>(() => {
+    try { return JSON.parse(localStorage.getItem(GOATNOW_STORAGE_KEY) || "[]"); } catch { return []; }
+  });
+  const [showGnForm, setShowGnForm] = useState(false);
+  const [gnCategory, setGnCategory] = useState("");
+  const [gnTitle, setGnTitle] = useState("");
+  const [gnBody, setGnBody] = useState("");
+  const [gnLink, setGnLink] = useState("");
+  const [gnRating, setGnRating] = useState(5);
+  const [gnHoverRating, setGnHoverRating] = useState(0);
+  const [gnFilterCat, setGnFilterCat] = useState("all");
+  const [gnPosted, setGnPosted] = useState(false);
+
+  function saveGnPosts(updated: GoatNowPost[]) {
+    setGnPosts(updated);
+    localStorage.setItem(GOATNOW_STORAGE_KEY, JSON.stringify(updated));
+  }
+
+  function submitGnPost() {
+    if (!gnCategory || !gnTitle.trim() || !gnBody.trim()) return;
+    const post: GoatNowPost = {
+      id: Date.now().toString(),
+      categoryId: gnCategory,
+      title: gnTitle.trim(),
+      body: gnBody.trim(),
+      link: gnLink.trim() || undefined,
+      rating: gnRating,
+      likes: 0,
+      comments: 0,
+      createdAt: new Date().toISOString(),
+    };
+    saveGnPosts([post, ...gnPosts]);
+    setGnTitle(""); setGnBody(""); setGnLink(""); setGnRating(5); setGnCategory("");
+    setGnPosted(true);
+    setTimeout(() => { setGnPosted(false); setShowGnForm(false); }, 1800);
+    toast({ title: "Recommendation posted!", description: `Added to ${GOATNOW_CATEGORIES.find(c => c.id === gnCategory)?.label}` });
+  }
+
+  function deleteGnPost(id: string) {
+    saveGnPosts(gnPosts.filter(p => p.id !== id));
+    toast({ title: "Post removed" });
+  }
 
   const openTutorial = () => setShowTutorial(true);
   const handleStartBuilding = () => navigate("/create");
@@ -162,6 +237,10 @@ export default function MyGoatlistPage() {
               </TabsTrigger>
               <TabsTrigger value="analytics" className="flex-1 gap-1.5">
                 <BarChart3 className="w-4 h-4" /> Analytics
+              </TabsTrigger>
+              <TabsTrigger value="goatnow" className="flex-1 gap-1.5">
+                <Tv className="w-4 h-4" /> GoatNow
+                {gnPosts.length > 0 && <Badge variant="secondary" className="ml-1">{gnPosts.length}</Badge>}
               </TabsTrigger>
             </TabsList>
 
@@ -419,6 +498,287 @@ export default function MyGoatlistPage() {
                 </div>
               </div>
             </TabsContent>
+            {/* ── GOATNOW TAB ── */}
+            <TabsContent value="goatnow">
+              <div className="space-y-5">
+
+                {/* Header row */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-heading font-bold text-base flex items-center gap-2">
+                      <Tv className="w-4 h-4 text-violet-500" /> My GoatNow Posts
+                    </h2>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Recommend anything — movies, books, music, and more
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    className="rounded-full gap-1.5"
+                    onClick={() => { setShowGnForm(v => !v); setGnPosted(false); }}
+                    data-testid="button-new-goatnow-post"
+                  >
+                    {showGnForm ? <ChevronUp className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                    {showGnForm ? "Cancel" : "New Post"}
+                  </Button>
+                </div>
+
+                {/* Create form */}
+                <AnimatePresence>
+                  {showGnForm && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <Card className="border-violet-500/30 shadow-sm">
+                        <CardContent className="p-5 space-y-4">
+                          {/* Step 1 — pick category */}
+                          <div>
+                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2.5">
+                              1 · Choose a category
+                            </p>
+                            <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+                              {GOATNOW_CATEGORIES.map(cat => (
+                                <button
+                                  key={cat.id}
+                                  onClick={() => setGnCategory(cat.id)}
+                                  data-testid={`cat-btn-${cat.id}`}
+                                  className={`flex flex-col items-center gap-1 px-1 py-2 rounded-xl border text-[10px] font-semibold transition-all ${
+                                    gnCategory === cat.id
+                                      ? cat.color + " ring-2 ring-offset-1 ring-violet-500 scale-105"
+                                      : "border-border hover:bg-muted/60 text-muted-foreground"
+                                  }`}
+                                >
+                                  <span className="text-base leading-none">{cat.emoji}</span>
+                                  <span className="leading-tight text-center line-clamp-2">{cat.label}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Step 2 — title */}
+                          <div>
+                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">
+                              2 · What are you recommending?
+                            </p>
+                            <Input
+                              placeholder={
+                                gnCategory === "movies" ? "e.g. Dune: Part Two" :
+                                gnCategory === "books"  ? "e.g. Outlive — Peter Attia" :
+                                gnCategory === "music"  ? "e.g. Cowboy Carter — Beyoncé" :
+                                gnCategory === "food"   ? "e.g. Taco Royale on Main St." :
+                                "Title or name of your recommendation"
+                              }
+                              value={gnTitle}
+                              onChange={e => setGnTitle(e.target.value.slice(0, 120))}
+                              className="h-10"
+                              data-testid="input-gn-title"
+                            />
+                            <p className="text-[11px] text-muted-foreground text-right mt-0.5">{gnTitle.length}/120</p>
+                          </div>
+
+                          {/* Step 3 — body */}
+                          <div>
+                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">
+                              3 · Your take
+                            </p>
+                            <textarea
+                              placeholder="Why should your Tribe check this out? Be specific — your real opinion carries the most weight."
+                              value={gnBody}
+                              onChange={e => setGnBody(e.target.value.slice(0, 280))}
+                              rows={3}
+                              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring placeholder:text-muted-foreground"
+                              data-testid="textarea-gn-body"
+                            />
+                            <p className="text-[11px] text-muted-foreground text-right mt-0.5">{gnBody.length}/280</p>
+                          </div>
+
+                          {/* Step 4 — rating */}
+                          <div>
+                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">
+                              4 · Your rating
+                            </p>
+                            <div className="flex items-center gap-1">
+                              {[1,2,3,4,5].map(n => (
+                                <button
+                                  key={n}
+                                  onMouseEnter={() => setGnHoverRating(n)}
+                                  onMouseLeave={() => setGnHoverRating(0)}
+                                  onClick={() => setGnRating(n)}
+                                  data-testid={`star-${n}`}
+                                  className="p-0.5 transition-transform hover:scale-110"
+                                >
+                                  <Star
+                                    className={`w-6 h-6 transition-colors ${
+                                      n <= (gnHoverRating || gnRating)
+                                        ? "fill-yellow-400 text-yellow-400"
+                                        : "text-muted-foreground/30"
+                                    }`}
+                                  />
+                                </button>
+                              ))}
+                              <span className="text-xs text-muted-foreground ml-1">
+                                {gnRating === 5 ? "Essential" : gnRating === 4 ? "Great" : gnRating === 3 ? "Decent" : gnRating === 2 ? "Meh" : "Skip it"}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Optional link */}
+                          <div>
+                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">
+                              Link <span className="normal-case font-normal">(optional)</span>
+                            </p>
+                            <div className="relative">
+                              <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                              <Input
+                                placeholder="https://..."
+                                value={gnLink}
+                                onChange={e => setGnLink(e.target.value)}
+                                className="pl-9 h-9 text-sm"
+                                data-testid="input-gn-link"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Submit */}
+                          <Button
+                            className="w-full gap-2 rounded-full"
+                            onClick={submitGnPost}
+                            disabled={!gnCategory || !gnTitle.trim() || !gnBody.trim() || gnPosted}
+                            data-testid="button-submit-gn-post"
+                          >
+                            {gnPosted ? (
+                              <><Check className="w-4 h-4" /> Posted!</>
+                            ) : (
+                              <><Send className="w-4 h-4" /> Post to GoatNow</>
+                            )}
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Filter bar */}
+                {gnPosts.length > 0 && (
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                    <button
+                      onClick={() => setGnFilterCat("all")}
+                      className={`flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors ${gnFilterCat === "all" ? "bg-foreground text-background border-foreground" : "border-border text-muted-foreground hover:bg-muted"}`}
+                      data-testid="filter-all"
+                    >
+                      All ({gnPosts.length})
+                    </button>
+                    {GOATNOW_CATEGORIES.filter(c => gnPosts.some(p => p.categoryId === c.id)).map(cat => (
+                      <button
+                        key={cat.id}
+                        onClick={() => setGnFilterCat(cat.id)}
+                        className={`flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors gap-1 inline-flex items-center ${gnFilterCat === cat.id ? "bg-foreground text-background border-foreground" : "border-border text-muted-foreground hover:bg-muted"}`}
+                        data-testid={`filter-${cat.id}`}
+                      >
+                        {cat.emoji} {cat.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Posts list */}
+                {gnPosts.length > 0 ? (
+                  <div className="space-y-3">
+                    <AnimatePresence mode="popLayout">
+                      {gnPosts
+                        .filter(p => gnFilterCat === "all" || p.categoryId === gnFilterCat)
+                        .map((post, i) => {
+                          const cat = GOATNOW_CATEGORIES.find(c => c.id === post.categoryId);
+                          const timeAgo = (() => {
+                            const diff = Date.now() - new Date(post.createdAt).getTime();
+                            const mins = Math.floor(diff / 60000);
+                            if (mins < 60) return `${mins}m ago`;
+                            const hrs = Math.floor(mins / 60);
+                            if (hrs < 24) return `${hrs}h ago`;
+                            return `${Math.floor(hrs / 24)}d ago`;
+                          })();
+                          return (
+                            <motion.div
+                              key={post.id}
+                              layout
+                              initial={{ opacity: 0, y: 16 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, x: -80 }}
+                              transition={{ delay: i * 0.04 }}
+                            >
+                              <Card className="overflow-hidden hover:shadow-md transition-shadow group">
+                                <CardContent className="p-4">
+                                  <div className="flex items-start justify-between gap-2 mb-2">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      {cat && (
+                                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${cat.color}`}>
+                                          {cat.emoji} {cat.label}
+                                        </span>
+                                      )}
+                                      <span className="text-[11px] text-muted-foreground">{timeAgo}</span>
+                                    </div>
+                                    <button
+                                      onClick={() => deleteGnPost(post.id)}
+                                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+                                      data-testid={`delete-gn-${post.id}`}
+                                      title="Delete post"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+
+                                  <h3 className="font-heading font-bold text-sm leading-tight mb-1">{post.title}</h3>
+                                  <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">{post.body}</p>
+
+                                  <div className="flex items-center justify-between mt-3">
+                                    <div className="flex items-center gap-1">
+                                      {[1,2,3,4,5].map(n => (
+                                        <Star key={n} className={`w-3 h-3 ${n <= post.rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/20"}`} />
+                                      ))}
+                                    </div>
+                                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                                      <span className="flex items-center gap-1"><Heart className="w-3 h-3" /> {post.likes}</span>
+                                      <span className="flex items-center gap-1"><ArrowUpRight className="w-3 h-3" /> {post.comments}</span>
+                                      {post.link && (
+                                        <a href={post.link} target="_blank" rel="noopener noreferrer"
+                                          className="flex items-center gap-1 hover:text-primary transition-colors">
+                                          <Link2 className="w-3 h-3" /> Link
+                                        </a>
+                                      )}
+                                    </div>
+                                  </div>
+                                </CardContent>
+                              </Card>
+                            </motion.div>
+                          );
+                        })}
+                    </AnimatePresence>
+                  </div>
+                ) : (
+                  /* Empty state */
+                  <div className="text-center py-14">
+                    <div className="w-20 h-20 rounded-2xl bg-violet-500/10 flex items-center justify-center mx-auto mb-4">
+                      <Tv className="w-10 h-10 text-violet-400/60" />
+                    </div>
+                    <h3 className="font-heading font-bold text-xl mb-2">Share your first pick</h3>
+                    <p className="text-muted-foreground text-sm mb-6 max-w-sm mx-auto">
+                      Recommend anything — a show, book, album, restaurant — and assign it to a GoatNow category so your Tribe can discover it.
+                    </p>
+                    <Button
+                      className="rounded-full gap-2 px-8"
+                      onClick={() => setShowGnForm(true)}
+                      data-testid="button-first-gn-post"
+                    >
+                      <Plus className="w-4 h-4" /> Make a Recommendation
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
           </Tabs>
         </div>
       </main>

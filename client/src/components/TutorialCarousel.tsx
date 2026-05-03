@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
-import hungryIcon from "@assets/generated_images/hungry_emoji_icon.png";
 
 const STORAGE_KEY = "goatlist_tutorial_v1";
 
@@ -111,7 +110,7 @@ const SLIDES = [
     accentBg: "bg-rose-500/15",
     accentBorder: "border-rose-500/30",
     accentText: "text-rose-500",
-    icon: <img src={hungryIcon} className="w-16 h-16 object-contain drop-shadow-lg" alt="hungry" />,
+    icon: <MapPin className="w-16 h-16 text-white drop-shadow-lg" />,
     label: "I'm Hungry",
     title: "Find the Best Local Spots",
     subtitle: "Community-powered food discovery near you",
