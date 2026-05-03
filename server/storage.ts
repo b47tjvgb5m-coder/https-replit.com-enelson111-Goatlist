@@ -690,7 +690,7 @@ export class DatabaseStorage implements IStorage {
         type: sql<string>`'venue'`
       })
       .from(hungryVenues)
-      .where(sql`LOWER(${hungryVenues.name}) LIKE ${searchTerm} OR LOWER(${hungryVenues.cuisine}) LIKE ${searchTerm}`)
+      .where(sql`LOWER(${hungryVenues.name}) LIKE ${searchTerm} OR LOWER(${hungryVenues.cuisine}::text) LIKE ${searchTerm}`)
       .limit(5);
     
     return {
