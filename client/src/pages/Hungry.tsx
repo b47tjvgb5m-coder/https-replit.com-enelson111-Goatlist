@@ -139,6 +139,7 @@ export default function Hungry() {
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationStatus, setLocationStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [locationLabel, setLocationLabel] = useState<string | null>(null);
   const [selectedCuisine, setSelectedCuisine] = useState<string | null>(null);
   const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
   const [selectedRadius, setSelectedRadius] = useState<number | null>(null);
@@ -195,20 +196,35 @@ export default function Hungry() {
     }
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setUserLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
+      async (position) => {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        setUserLocation({ lat, lng });
         setLocationStatus('success');
         setShowCityPicker(false);
         setSelectedLocality(null);
+        // Reverse geocode to get human-readable town/state/zip
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`,
+            { headers: { "Accept-Language": "en" } }
+          );
+          const data = await res.json();
+          const a = data.address || {};
+          const city = a.city || a.town || a.village || a.hamlet || a.county || "";
+          const state = a.state || "";
+          const zip = a.postcode || "";
+          const parts = [city, state].filter(Boolean).join(", ");
+          setLocationLabel(zip ? `${parts} ${zip}` : parts || null);
+        } catch {
+          setLocationLabel(null);
+        }
       },
       (error) => {
         console.error("Geolocation error:", error);
         setLocationStatus('error');
         setLocationError(
-          error.code === 1 
+          error.code === 1
             ? "Location access denied. Select a city below instead."
             : "Unable to get your location. Select a city below."
         );
@@ -258,7 +274,7 @@ export default function Hungry() {
             </motion.div>
             <h1 className="text-3xl font-heading font-bold mb-2">I'm Hungry</h1>
             <p className="text-muted-foreground text-sm">
-              Pick a cuisine and price range — we'll find the best spots near you
+              Tell us — we'll take you there
             </p>
           </div>
 
@@ -283,7 +299,7 @@ export default function Hungry() {
                           {selectedLocality ? selectedLocality.name : 'Location active'}
                         </span>
                         <p className="text-xs text-muted-foreground">
-                          {selectedLocality ? 'Manual selection' : `${userLocation?.lat.toFixed(4)}, ${userLocation?.lng.toFixed(4)}`}
+                          {selectedLocality ? 'Manual selection' : (locationLabel ?? 'GPS active')}
                         </p>
                       </div>
                     </>
