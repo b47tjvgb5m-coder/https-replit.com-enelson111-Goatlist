@@ -214,16 +214,22 @@ export default function KitsPage() {
                   {topCreators.map((creator, i) => (
                     <div key={creator.id} className="flex items-center gap-3">
                       <span className="text-xs font-bold text-muted-foreground w-4">{i + 1}</span>
-                      <Avatar className="h-8 w-8">
-                        <AvatarImage src={creator.avatar || undefined} />
-                        <AvatarFallback>{creator.name?.[0]}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold truncate">{creator.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {creator.kitCount} kit{creator.kitCount !== 1 ? "s" : ""} · {creator.totalLikes} likes
-                        </p>
-                      </div>
+                      <Link
+                        href={`/profile/${(creator.handle || creator.name || "creator").replace("@", "")}`}
+                        className="flex items-center gap-3 flex-1 min-w-0 group hover:opacity-90 transition-opacity"
+                        data-testid={`link-top-creator-${creator.id}`}
+                      >
+                        <Avatar className="h-8 w-8 ring-2 ring-transparent group-hover:ring-primary/40 transition-all flex-shrink-0">
+                          <AvatarImage src={creator.avatar || undefined} />
+                          <AvatarFallback className="text-xs font-bold">{creator.name?.[0]}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold truncate group-hover:text-primary transition-colors">{creator.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {creator.kitCount} kit{creator.kitCount !== 1 ? "s" : ""} · {creator.totalLikes} likes
+                          </p>
+                        </div>
+                      </Link>
                     </div>
                   ))}
                 </div>
