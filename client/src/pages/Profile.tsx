@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { KitCard } from "@/components/KitCard";
 import { FeedCard } from "@/components/FeedCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown, CheckCircle2, ChevronRight, X, ExternalLink, Package, Info, Pencil, Check, ArrowLeft, Grid3X3, FileText, UserPlus, UserCheck, Sparkles, Loader2, PlusCircle, Lock, Globe, Star, Video, Zap, CalendarDays, MessageSquareDot, BadgeCheck, Camera, ImagePlus } from "lucide-react";
+import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown, CheckCircle2, ChevronRight, X, ExternalLink, Package, Info, Pencil, Check, ArrowLeft, Grid3X3, FileText, UserPlus, UserCheck, Sparkles, Loader2, PlusCircle, Lock, Globe, Star, Video, Zap, CalendarDays, MessageSquareDot, BadgeCheck, Camera, ImagePlus, Copy, MessageCircle, Twitter, Send } from "lucide-react";
 import profileCover from "@assets/generated_images/futuristic_abstract_profile_cover_background.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import { motion, AnimatePresence } from "framer-motion";
@@ -1038,6 +1038,119 @@ function PublicProfile({ handle }: { handle: string }) {
   );
 }
 
+// ─── Share Profile Sheet ──────────────────────────────────────────────────────
+function ShareProfileSheet({ handle, name, onClose }: { handle: string; name: string; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const profileUrl = `${window.location.origin}/profile/${handle.replace("@", "")}`;
+  const shareText = `Check out ${name}'s profile on Goatlist 🐐`;
+
+  function copyLink() {
+    navigator.clipboard.writeText(profileUrl).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }
+
+  function shareViaSMS() {
+    window.open(`sms:?body=${encodeURIComponent(`${shareText} ${profileUrl}`)}`, "_self");
+  }
+
+  function shareViaWhatsApp() {
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${profileUrl}`)}`, "_blank");
+  }
+
+  function shareViaTwitter() {
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(profileUrl)}`, "_blank");
+  }
+
+  async function shareNative() {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${name} on Goatlist`, text: shareText, url: profileUrl });
+      } catch {}
+    }
+  }
+
+  const hasNativeShare = typeof navigator !== "undefined" && !!navigator.share;
+
+  return (
+    <>
+      <motion.div
+        key="share-backdrop"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
+        className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <motion.div
+        key="share-sheet"
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={{ type: "spring", damping: 28, stiffness: 300 }}
+        className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border rounded-t-2xl shadow-2xl"
+      >
+        {/* Handle */}
+        <div className="flex justify-center pt-3 pb-1">
+          <div className="w-10 h-1 rounded-full bg-border" />
+        </div>
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-3">
+          <h2 className="font-heading font-bold text-lg">Share Profile</h2>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center hover:bg-secondary/80 transition-colors"
+            data-testid="button-close-share-sheet"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Link preview */}
+        <div className="mx-5 mb-4 flex items-center gap-3 bg-secondary/60 rounded-xl px-4 py-3 border border-border">
+          <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+          <span className="text-sm text-muted-foreground truncate flex-1">{profileUrl}</span>
+          <button
+            onClick={copyLink}
+            className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full transition-all ${copied ? "bg-green-500 text-white" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
+            data-testid="button-copy-profile-link"
+          >
+            {copied ? <><Check className="w-3.5 h-3.5" /> Copied!</> : <><Copy className="w-3.5 h-3.5" /> Copy</>}
+          </button>
+        </div>
+
+        {/* Share options */}
+        <div className="grid grid-cols-4 gap-2 px-5 pb-8">
+          <ShareOption icon={<MessageCircle className="w-6 h-6" />} label="SMS" color="bg-green-500" onClick={shareViaSMS} testId="share-sms" />
+          <ShareOption icon={<svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>} label="WhatsApp" color="bg-[#25D366]" onClick={shareViaWhatsApp} testId="share-whatsapp" />
+          <ShareOption icon={<Twitter className="w-6 h-6" />} label="X / Twitter" color="bg-black dark:bg-white dark:text-black" onClick={shareViaTwitter} testId="share-twitter" />
+          {hasNativeShare && (
+            <ShareOption icon={<Send className="w-6 h-6" />} label="More" color="bg-primary" onClick={shareNative} testId="share-native" />
+          )}
+        </div>
+      </motion.div>
+    </>
+  );
+}
+
+function ShareOption({ icon, label, color, onClick, testId }: { icon: React.ReactNode; label: string; color: string; onClick: () => void; testId: string }) {
+  return (
+    <button
+      onClick={onClick}
+      data-testid={`button-${testId}`}
+      className="flex flex-col items-center gap-2 group"
+    >
+      <div className={`w-14 h-14 rounded-2xl ${color} text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-md`}>
+        {icon}
+      </div>
+      <span className="text-xs text-muted-foreground font-medium">{label}</span>
+    </button>
+  );
+}
+
 // ─── Profile Page ────────────────────────────────────────────────────────────
 export default function Profile() {
   const params = useParams<{ handle?: string }>();
@@ -1049,6 +1162,7 @@ export default function Profile() {
   const [plusModalOpen, setPlusModalOpen] = useState(false);
   const [isPlusMember, setIsPlusMember] = useState(() => localStorage.getItem("goatlist_plus_member") === "true");
   const [editOpen, setEditOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [profileData, setProfileData] = useState(() => {
     const saved = loadProfileEdits();
     return {
@@ -1126,7 +1240,7 @@ export default function Profile() {
 
             <div className="flex gap-3">
               <Button className="rounded-full px-6 font-bold" onClick={() => setEditOpen(true)} data-testid="button-edit-profile">Edit Profile</Button>
-              <Button variant="outline" size="icon" className="rounded-full">
+              <Button variant="outline" size="icon" className="rounded-full" onClick={() => setShareOpen(true)} data-testid="button-share-profile">
                 <Share2 className="w-4 h-4" />
               </Button>
               <Button variant="outline" size="icon" className="rounded-full">
@@ -1407,6 +1521,16 @@ export default function Profile() {
                 try { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(data)); } catch {}
                 setEditOpen(false);
               }}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {shareOpen && (
+            <ShareProfileSheet
+              handle={currentUser.handle}
+              name={profileData.name}
+              onClose={() => setShareOpen(false)}
             />
           )}
         </AnimatePresence>
