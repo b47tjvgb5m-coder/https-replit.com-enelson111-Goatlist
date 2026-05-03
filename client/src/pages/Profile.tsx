@@ -821,7 +821,7 @@ function TribeCountBadge() {
 // ─── Public Profile View ─────────────────────────────────────────────────────
 function PublicProfile({ handle }: { handle: string }) {
   const [, navigate] = useLocation();
-  const { isFollowing, follow, unfollow } = useTribeMembers();
+  const { isFollowing, requestFollow, unfollow } = useTribeMembers();
   const [activeTab, setActiveTab] = useState<"posts" | "kits">("posts");
   const [followListOpen, setFollowListOpen] = useState<"followers" | "following" | null>(null);
 
@@ -858,7 +858,7 @@ function PublicProfile({ handle }: { handle: string }) {
     if (following) {
       unfollow(tribeUser.id);
     } else {
-      follow({ id: tribeUser.id, name: tribeUser.name, handle: tribeUser.handle, avatar: tribeUser.avatar, specialty: tribeUser.specialty, bio: tribeUser.bio, kitsCount: tribeUser.kitsCount, followersCount: tribeUser.followersCount });
+      requestFollow({ id: tribeUser.id, name: tribeUser.name, handle: tribeUser.handle, avatar: tribeUser.avatar, specialty: tribeUser.specialty, bio: tribeUser.bio, kitsCount: tribeUser.kitsCount, followersCount: tribeUser.followersCount });
     }
   }
 

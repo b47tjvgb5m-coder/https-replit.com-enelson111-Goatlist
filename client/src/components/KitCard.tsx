@@ -16,8 +16,7 @@ interface KitCardProps {
 
 export function KitCard({ kit }: KitCardProps) {
   const [, navigate] = useLocation();
-  const [justFollowed, setJustFollowed] = useState(false);
-  const { isFollowing, follow } = useTribeMembers();
+  const { isFollowing, requestFollow } = useTribeMembers();
   const products = kit.products || [];
   const creator = kit.creator;
   const totalCents = products.reduce((s: number, p: any) => s + (p.price || 0), 0);
@@ -39,9 +38,7 @@ export function KitCard({ kit }: KitCardProps) {
       kitsCount: 1,
       followersCount: "0",
     };
-    follow(member);
-    setJustFollowed(true);
-    setTimeout(() => setJustFollowed(false), 2000);
+    requestFollow(member);
   }
 
   return (
@@ -140,12 +137,12 @@ export function KitCard({ kit }: KitCardProps) {
               onClick={handleFollow}
               data-testid={`button-follow-kit-${kit.id}`}
               className={`flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border transition-all ${
-                following || justFollowed
+                following
                   ? "border-primary/30 text-primary bg-primary/5"
                   : "border-border text-muted-foreground hover:border-primary hover:text-primary"
               }`}
             >
-              {following || justFollowed
+              {following
                 ? <><UserCheck className="w-2.5 h-2.5" /> Following</>
                 : <><UserPlus className="w-2.5 h-2.5" /> Follow</>
               }

@@ -42,8 +42,7 @@ export function FeedCard({ item }: FeedCardProps) {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [comments, setComments] = useState<PublicComment[]>(mockPublicComments[item.id] || []);
   const [commentInput, setCommentInput] = useState("");
-  const [justFollowed, setJustFollowed] = useState(false);
-  const { isFollowing, follow } = useTribeMembers();
+  const { isFollowing, requestFollow } = useTribeMembers();
 
   const authorId = item.author?.id || item.author?.handle || "unknown";
   const isSelf = authorId === currentUser.id || item.author?.handle === currentUser.handle?.replace("@", "");
@@ -62,9 +61,7 @@ export function FeedCard({ item }: FeedCardProps) {
       kitsCount: 0,
       followersCount: "0",
     };
-    follow(member);
-    setJustFollowed(true);
-    setTimeout(() => setJustFollowed(false), 2000);
+    requestFollow(member);
   }
 
   const timestamp = item.createdAt
@@ -131,12 +128,12 @@ export function FeedCard({ item }: FeedCardProps) {
               data-testid={`button-follow-${authorId}`}
               className={cn(
                 "flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border transition-all",
-                following || justFollowed
+                following
                   ? "border-primary/30 text-primary bg-primary/5"
                   : "border-border text-muted-foreground hover:border-primary hover:text-primary"
               )}
             >
-              {following || justFollowed
+              {following
                 ? <><UserCheck className="w-3 h-3" /> Following</>
                 : <><UserPlus className="w-3 h-3" /> Follow</>
               }

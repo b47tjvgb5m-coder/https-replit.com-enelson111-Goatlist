@@ -26,6 +26,15 @@ function setSharedMembers(members: TribeMember[]) {
   _listeners.forEach(fn => fn());
 }
 
+// ── Pending assignment (tribe-picker flow) ──────────────────────────────────
+let _pending: TribeMember | null = null;
+const _pendingListeners = new Set<() => void>();
+
+function setSharedPending(m: TribeMember | null) {
+  _pending = m;
+  _pendingListeners.forEach(fn => fn());
+}
+
 export const CATEGORY_FROM_POST: Record<string, string> = {
   fitness:        "Health & Wellness",
   finance:        "Finance & Investing",
@@ -55,6 +64,14 @@ export function useTribeMembers() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick]);
 
+  /** Opens the tribe-assignment sheet instead of adding directly */
+  const requestFollow = useCallback((member: TribeMember) => {
+    if (_members.some(m => m.id === member.id)) return;
+    if (_members.length >= 150) return;
+    setSharedPending(member);
+  }, []);
+
+  /** Legacy direct-add (kept for internal use only) */
   const follow = useCallback((member: TribeMember) => {
     if (_members.some(m => m.id === member.id)) return;
     if (_members.length >= 150) return;
@@ -69,5 +86,29 @@ export function useTribeMembers() {
     setSharedMembers(_members.map(m => m.id === id ? { ...m, specialty } : m));
   }, []);
 
-  return { members: _members, isFollowing, follow, unfollow, updateMemberCategory };
+  return { members: _members, isFollowing, requestFollow, follow, unfollow, updateMemberCategory };
+}
+
+/** Hook used by the global TribeAssignSheet host */
+export function usePendingAssignment() {
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    const listener = () => setTick(n => n + 1);
+    _pendingListeners.add(listener);
+    return () => { _pendingListeners.delete(listener); };
+  }, []);
+
+  const confirmFollow = useCallback((category: string) => {
+    if (!_pending) return;
+    const member: TribeMember = { ..._pending, specialty: category };
+    setSharedMembers([..._members, member]);
+    setSharedPending(null);
+  }, [tick]);
+
+  const cancelFollow = useCallback(() => {
+    setSharedPending(null);
+  }, []);
+
+  return { pending: _pending as TribeMember | null, confirmFollow, cancelFollow };
 }
