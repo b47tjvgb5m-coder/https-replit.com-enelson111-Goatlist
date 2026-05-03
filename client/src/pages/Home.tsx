@@ -272,10 +272,20 @@ export default function Home() {
                       <Link key={kit.id} href={`/kit/${kit.id}`} data-testid={`story-kit-${kit.id}`}>
                         <div className="flex flex-col items-center gap-1.5 flex-shrink-0 group">
                           <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary/40 to-blue-400/40 p-0.5 group-hover:scale-105 transition-transform">
-                            <div className="w-full h-full rounded-full bg-secondary flex items-center justify-center overflow-hidden">
-                              <span className="text-2xl">
-                                {kit.category === "Golf" ? "⛳" : kit.category === "Kitchen" ? "🍳" : kit.category === "Tech" ? "💻" : "📦"}
-                              </span>
+                            <div className="w-full h-full rounded-full bg-secondary overflow-hidden">
+                              {kit.creator?.avatar ? (
+                                <img
+                                  src={kit.creator.avatar}
+                                  alt={kit.creator.name || kit.creator.handle}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-blue-400/20">
+                                  <span className="font-bold text-xl text-primary">
+                                    {(kit.creator?.name || kit.creator?.handle || "?")[0].toUpperCase()}
+                                  </span>
+                                </div>
+                              )}
                             </div>
                           </div>
                           <span className="text-[10px] text-muted-foreground font-medium w-16 text-center truncate">
