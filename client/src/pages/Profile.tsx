@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useParams, useLocation } from "wouter";
 import { User, Kit, FeedItem, kits, feedItems, currentUser, TribeMember, tribeMembersMock, currentUserTribe, TRIBE_CATEGORIES, creators } from "@/lib/mockData";
 import { useTribeMembers } from "@/lib/useTribeMembers";
@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { KitCard } from "@/components/KitCard";
 import { FeedCard } from "@/components/FeedCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown, CheckCircle2, ChevronRight, X, ExternalLink, Package, Info, Pencil, Check, ArrowLeft, Grid3X3, FileText, UserPlus, UserCheck, Sparkles, Loader2, PlusCircle, Lock, Globe, Star, Video, Zap, CalendarDays, MessageSquareDot, ChevronRight as ChevronRightIcon, BadgeCheck } from "lucide-react";
+import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown, CheckCircle2, ChevronRight, X, ExternalLink, Package, Info, Pencil, Check, ArrowLeft, Grid3X3, FileText, UserPlus, UserCheck, Sparkles, Loader2, PlusCircle, Lock, Globe, Star, Video, Zap, CalendarDays, MessageSquareDot, BadgeCheck, Camera, ImagePlus } from "lucide-react";
 import profileCover from "@assets/generated_images/futuristic_abstract_profile_cover_background.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import { motion, AnimatePresence } from "framer-motion";
@@ -199,6 +199,190 @@ function MemberSheet({ member, onClose, onUnfollow }: { member: TribeMember; onC
             >
               Unfollow
             </Button>
+          </div>
+        </div>
+      </motion.div>
+    </>
+  );
+}
+
+// ─── Edit Profile Modal ───────────────────────────────────────────────────────
+const PROFILE_STORAGE_KEY = "goatlist_profile_edits";
+
+function loadProfileEdits() {
+  try {
+    const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+function EditProfileModal({
+  initial,
+  onSave,
+  onClose,
+}: {
+  initial: { name: string; bio: string; location: string; website: string; avatar: string; cover: string };
+  onSave: (data: typeof initial) => void;
+  onClose: () => void;
+}) {
+  const [form, setForm] = useState({ ...initial });
+  const [saving, setSaving] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+
+  function handleImageFile(field: "avatar" | "cover", file: File | undefined) {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setForm(f => ({ ...f, [field]: url }));
+  }
+
+  async function handleSave() {
+    setSaving(true);
+    await new Promise(r => setTimeout(r, 500));
+    onSave(form);
+    setSaving(false);
+  }
+
+  return (
+    <>
+      <motion.div
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <motion.div
+        initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
+        transition={{ type: "spring", stiffness: 340, damping: 36 }}
+        className="fixed bottom-0 left-0 right-0 z-50 bg-background rounded-t-3xl border-t border-border shadow-2xl max-w-lg mx-auto max-h-[95vh] flex flex-col overflow-hidden"
+      >
+        {/* Handle */}
+        <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
+          <div className="w-10 h-1 rounded-full bg-border" />
+        </div>
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-3 flex-shrink-0 border-b border-border">
+          <button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground transition-colors" data-testid="button-cancel-edit">Cancel</button>
+          <h2 className="font-heading font-bold text-base">Edit Profile</h2>
+          <Button size="sm" className="rounded-full px-4 text-sm" onClick={handleSave} disabled={saving} data-testid="button-save-profile">
+            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Save"}
+          </Button>
+        </div>
+
+        <div className="overflow-y-auto flex-1">
+          {/* Cover + Avatar photo area */}
+          <div className="relative mb-16 flex-shrink-0">
+            {/* Cover */}
+            <div className="h-36 w-full relative overflow-hidden bg-secondary">
+              <img src={form.cover} alt="Cover" className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-black/30" />
+              <button
+                onClick={() => coverInputRef.current?.click()}
+                className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-white hover:bg-black/10 transition-colors"
+                data-testid="button-upload-cover"
+              >
+                <div className="w-10 h-10 rounded-full bg-black/40 flex items-center justify-center">
+                  <ImagePlus className="w-5 h-5" />
+                </div>
+                <span className="text-xs font-medium">Change cover</span>
+              </button>
+              <input
+                ref={coverInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={e => handleImageFile("cover", e.target.files?.[0])}
+                data-testid="input-cover-upload"
+              />
+            </div>
+
+            {/* Avatar overlapping cover */}
+            <div className="absolute -bottom-12 left-5">
+              <div className="relative w-24 h-24 rounded-full border-4 border-background overflow-hidden bg-secondary shadow-lg">
+                <img src={form.avatar} alt="Avatar" className="w-full h-full object-cover" />
+                <button
+                  onClick={() => avatarInputRef.current?.click()}
+                  className="absolute inset-0 flex items-center justify-center bg-black/40 hover:bg-black/50 transition-colors"
+                  data-testid="button-upload-avatar"
+                >
+                  <Camera className="w-5 h-5 text-white" />
+                </button>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={e => handleImageFile("avatar", e.target.files?.[0])}
+                  data-testid="input-avatar-upload"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Text fields */}
+          <div className="px-5 pb-8 space-y-5">
+            {/* Name */}
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Name</label>
+              <input
+                type="text"
+                value={form.name}
+                maxLength={50}
+                onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                className="w-full bg-secondary/60 border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/40 transition-shadow"
+                placeholder="Your display name"
+                data-testid="input-edit-name"
+              />
+            </div>
+
+            {/* Bio */}
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Bio</label>
+              <textarea
+                value={form.bio}
+                maxLength={160}
+                rows={3}
+                onChange={e => setForm(f => ({ ...f, bio: e.target.value }))}
+                className="w-full bg-secondary/60 border border-border rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/40 resize-none transition-shadow"
+                placeholder="Tell the community about yourself..."
+                data-testid="input-edit-bio"
+              />
+              <div className="text-right text-[11px] text-muted-foreground mt-1">{form.bio.length}/160</div>
+            </div>
+
+            {/* Location */}
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Location</label>
+              <div className="relative">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={form.location}
+                  maxLength={60}
+                  onChange={e => setForm(f => ({ ...f, location: e.target.value }))}
+                  className="w-full bg-secondary/60 border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/40 transition-shadow"
+                  placeholder="City, Country"
+                  data-testid="input-edit-location"
+                />
+              </div>
+            </div>
+
+            {/* Website */}
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Website</label>
+              <div className="relative">
+                <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <input
+                  type="url"
+                  value={form.website}
+                  maxLength={100}
+                  onChange={e => setForm(f => ({ ...f, website: e.target.value }))}
+                  className="w-full bg-secondary/60 border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/40 transition-shadow"
+                  placeholder="https://yoursite.com"
+                  data-testid="input-edit-website"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </motion.div>
@@ -864,6 +1048,18 @@ export default function Profile() {
   const [followingPrivate, setFollowingPrivate] = useState(() => localStorage.getItem("goatlist_following_private") === "true");
   const [plusModalOpen, setPlusModalOpen] = useState(false);
   const [isPlusMember, setIsPlusMember] = useState(() => localStorage.getItem("goatlist_plus_member") === "true");
+  const [editOpen, setEditOpen] = useState(false);
+  const [profileData, setProfileData] = useState(() => {
+    const saved = loadProfileEdits();
+    return {
+      name:     saved?.name     ?? currentUser.name,
+      bio:      saved?.bio      ?? "",
+      location: saved?.location ?? "New York, NY",
+      website:  saved?.website  ?? "goatlist.com/arivera",
+      avatar:   saved?.avatar   ?? currentUser.avatar,
+      cover:    saved?.cover    ?? (profileCover as string),
+    };
+  });
 
   if (params.handle) return <PublicProfile handle={params.handle} />;
 
@@ -887,7 +1083,7 @@ export default function Profile() {
 
       {/* Cover Image */}
       <div className="h-48 md:h-64 w-full relative overflow-hidden">
-        <img src={profileCover} alt="Cover" className="w-full h-full object-cover" />
+        <img src={profileData.cover} alt="Cover" className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/80" />
       </div>
 
@@ -898,7 +1094,7 @@ export default function Profile() {
           <div className="relative">
             <div className="h-32 w-32 md:h-40 md:w-40 rounded-full border-4 border-background overflow-hidden bg-secondary">
               <Avatar className="h-full w-full">
-                <AvatarImage src={currentUser.avatar} />
+                <AvatarImage src={profileData.avatar} />
                 <AvatarFallback>AR</AvatarFallback>
               </Avatar>
             </div>
@@ -908,20 +1104,28 @@ export default function Profile() {
           </div>
 
           <div className="flex-1 pb-2">
-            <h1 className="text-3xl font-heading font-bold">{currentUser.name}</h1>
+            <h1 className="text-3xl font-heading font-bold">{profileData.name}</h1>
             <div className="text-muted-foreground mb-4">{currentUser.handle}</div>
 
+            {profileData.bio && (
+              <p className="text-sm text-muted-foreground mb-3 leading-relaxed max-w-md">{profileData.bio}</p>
+            )}
+
             <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-4">
-              <div className="flex items-center gap-1">
-                <MapPin className="w-4 h-4" /> New York, NY
-              </div>
-              <div className="flex items-center gap-1">
-                <LinkIcon className="w-4 h-4" /> goatlist.com/arivera
-              </div>
+              {profileData.location && (
+                <div className="flex items-center gap-1">
+                  <MapPin className="w-4 h-4" /> {profileData.location}
+                </div>
+              )}
+              {profileData.website && (
+                <div className="flex items-center gap-1">
+                  <LinkIcon className="w-4 h-4" /> {profileData.website}
+                </div>
+              )}
             </div>
 
             <div className="flex gap-3">
-              <Button className="rounded-full px-6 font-bold">Edit Profile</Button>
+              <Button className="rounded-full px-6 font-bold" onClick={() => setEditOpen(true)} data-testid="button-edit-profile">Edit Profile</Button>
               <Button variant="outline" size="icon" className="rounded-full">
                 <Share2 className="w-4 h-4" />
               </Button>
@@ -1188,6 +1392,20 @@ export default function Profile() {
                 setIsPlusMember(true);
                 localStorage.setItem("goatlist_plus_member", "true");
                 setPlusModalOpen(false);
+              }}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {editOpen && (
+            <EditProfileModal
+              initial={profileData}
+              onClose={() => setEditOpen(false)}
+              onSave={(data) => {
+                setProfileData(data);
+                try { localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(data)); } catch {}
+                setEditOpen(false);
               }}
             />
           )}
