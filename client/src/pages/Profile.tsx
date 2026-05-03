@@ -221,7 +221,7 @@ function EditProfileModal({
   onSave,
   onClose,
 }: {
-  initial: { name: string; bio: string; location: string; website: string; avatar: string; cover: string };
+  initial: { name: string; bio: string; location: string; website: string; linktree: string; avatar: string; cover: string };
   onSave: (data: typeof initial) => void;
   onClose: () => void;
 }) {
@@ -382,6 +382,32 @@ function EditProfileModal({
                   data-testid="input-edit-website"
                 />
               </div>
+            </div>
+
+            {/* Linktree */}
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
+                Linktree
+              </label>
+              <div className="relative">
+                {/* Linktree leaf icon */}
+                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+                  <path d="M13.11 4.36L16.9 0.57a.75.75 0 011.06 1.06l-3.79 3.79 4.95.7a.75.75 0 01-.21 1.48l-4.95-.7.7 4.95a.75.75 0 01-1.48.21l-.7-4.95-3.79 3.79a.75.75 0 01-1.06-1.06l3.79-3.79-4.95-.7a.75.75 0 01.21-1.48l4.95.7-.7-4.95a.75.75 0 011.48-.21l.7 4.95z" fill="#39E09B"/>
+                  <path d="M11.25 13.5v9a.75.75 0 001.5 0v-9h-1.5z" fill="#39E09B"/>
+                </svg>
+                <input
+                  type="url"
+                  value={form.linktree}
+                  maxLength={120}
+                  onChange={e => setForm(f => ({ ...f, linktree: e.target.value }))}
+                  className="w-full bg-secondary/60 border border-border rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#39E09B]/40 transition-shadow"
+                  placeholder="https://linktr.ee/yourname"
+                  data-testid="input-edit-linktree"
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1.5 flex items-center gap-1">
+                Paste your Linktree URL to show all your links on your profile.
+              </p>
             </div>
           </div>
         </div>
@@ -1170,6 +1196,7 @@ export default function Profile() {
       bio:      saved?.bio      ?? "",
       location: saved?.location ?? "New York, NY",
       website:  saved?.website  ?? "goatlist.com/arivera",
+      linktree: saved?.linktree ?? "",
       avatar:   saved?.avatar   ?? currentUser.avatar,
       cover:    saved?.cover    ?? (profileCover as string),
     };
@@ -1232,9 +1259,33 @@ export default function Profile() {
                 </div>
               )}
               {profileData.website && (
-                <div className="flex items-center gap-1">
-                  <LinkIcon className="w-4 h-4" /> {profileData.website}
-                </div>
+                <a
+                  href={profileData.website.startsWith("http") ? profileData.website : `https://${profileData.website}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 hover:text-primary transition-colors"
+                  data-testid="link-profile-website"
+                >
+                  <LinkIcon className="w-4 h-4" />
+                  <span className="truncate max-w-[160px]">{profileData.website.replace(/^https?:\/\//, "")}</span>
+                </a>
+              )}
+              {profileData.linktree && (
+                <a
+                  href={profileData.linktree.startsWith("http") ? profileData.linktree : `https://${profileData.linktree}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
+                  data-testid="link-profile-linktree"
+                >
+                  <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+                    <path d="M13.11 4.36L16.9 0.57a.75.75 0 011.06 1.06l-3.79 3.79 4.95.7a.75.75 0 01-.21 1.48l-4.95-.7.7 4.95a.75.75 0 01-1.48.21l-.7-4.95-3.79 3.79a.75.75 0 01-1.06-1.06l3.79-3.79-4.95-.7a.75.75 0 01.21-1.48l4.95.7-.7-4.95a.75.75 0 011.48-.21l.7 4.95z" fill="#39E09B"/>
+                    <path d="M11.25 13.5v9a.75.75 0 001.5 0v-9h-1.5z" fill="#39E09B"/>
+                  </svg>
+                  <span className="text-[#39E09B] font-medium truncate max-w-[160px]">
+                    {profileData.linktree.replace(/^https?:\/\/(www\.)?/, "")}
+                  </span>
+                </a>
               )}
             </div>
 
