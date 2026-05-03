@@ -1,12 +1,12 @@
 import { Link } from "wouter";
-import { ShoppingBag, Menu, X, MessageCircle, Keyboard, MessageSquarePlus, MessageSquare } from "lucide-react";
+import { ShoppingBag, Menu, X, MessageCircle, Keyboard, MessageSquarePlus, MessageSquare, Utensils } from "lucide-react";
 import { mockConversations } from "@/lib/mockData";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { currentUser } from "@/lib/mockData";
 import goatLogo from "@assets/official_logo.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
-import hungryIcon from "@assets/generated_images/hungry_emoji_icon.png";
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CreateDialog } from "./CreateDialog";
 import { ThemeToggle } from "./ThemeToggle";
@@ -104,13 +104,12 @@ export function Navbar() {
           <Link href="/hungry">
             <Button
               variant="ghost"
-              size="sm"
-              className="hidden sm:flex items-center gap-1.5 hover:bg-orange-500/10 hover:text-orange-500 px-2"
+              size="icon"
+              className="relative hover:bg-primary/10 hover:text-primary"
               title="I'm Hungry"
               data-testid="nav-hungry"
             >
-              <img src={hungryIcon} alt="hungry" className="h-7 w-7 object-contain" />
-              <span className="font-semibold text-sm hidden lg:inline">I'm Hungry</span>
+              <Utensils className="h-5 w-5" />
             </Button>
           </Link>
 
