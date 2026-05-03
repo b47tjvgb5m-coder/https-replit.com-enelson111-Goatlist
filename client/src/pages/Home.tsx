@@ -427,6 +427,31 @@ export default function Home() {
                 })}
               </div>
 
+              {/* ── Challenge of the Week ── */}
+              <div className="mb-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-amber-500 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-full">
+                    ⚡ Challenge of the Week
+                  </span>
+                </div>
+                <GoatBattle
+                  id="challenge-weekly-001"
+                  title="Who had the most iconic music era this decade?"
+                  category="Music"
+                  influencerChallenge={{
+                    name: "MavFitness",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=MavFitness",
+                    handle: "@mavfitness",
+                  }}
+                  options={[
+                    { id: "cw-1", name: "Taylor Swift — The Eras Tour", votes: 3840 },
+                    { id: "cw-2", name: "Beyoncé — Renaissance", votes: 3210 },
+                    { id: "cw-3", name: "Drake — OVO Decade", votes: 2100 },
+                    { id: "cw-4", name: "Kendrick Lamar — TPAB Era", votes: 1850 },
+                  ]}
+                />
+              </div>
+
               {/* Battle cards */}
               <div className="space-y-5">
                 {filteredBattles.map((battle, i) => (

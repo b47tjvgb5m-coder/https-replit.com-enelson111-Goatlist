@@ -12,15 +12,25 @@ import {
 import {
   ArrowLeft, Heart, Share2, ShoppingCart, ExternalLink,
   Sparkles, Zap, Package, CheckCircle2, ShieldCheck,
-  Truck, Star, X, CreditCard, ShoppingBasket, Plus, Check
+  Truck, Star, X, CreditCard, ShoppingBasket, Plus, Check,
+  MessageSquare
 } from "lucide-react";
 import { Link } from "wouter";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShareButton } from "@/components/ShareButton";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { currentUser } from "@/lib/mockData";
+
+interface CoSign {
+  id: string;
+  userName: string;
+  userHandle: string;
+  userAvatar: string;
+  text: string;
+  timestamp: string;
+}
 
 function ProductSkeleton() {
   return (
@@ -221,24 +231,14 @@ function CheckoutModal({
 export default function KitDetail() {
   const [, params] = useRoute("/kit/:id");
   const kitId = params?.id;
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [liked, setLiked] = useState(false);
-  const [basket, setBasket] = useState<Set<string>>(new Set());
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const toggleBasket = (productId: string, productName: string) => {
-    setBasket(prev => {
-      const next = new Set(prev);
-      if (next.has(productId)) {
-        next.delete(productId);
-      } else {
-        next.add(productId);
-        toast({ title: "Added to basket", description: productName, duration: 1500 });
-      }
-      return next;
-    });
-  };
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [liked, setLiked] = useState(false);
+  const [basket, setBasket] = useState<Set<string>>(new Set());
+  const [coSignInput, setCoSignInput] = useState("");
+  const [coSigns, setCoSigns] = useState<CoSign[]>([]);
 
   const { data: kit, isLoading, isError } = useQuery({
     queryKey: [`/api/kits/${kitId}`],
@@ -254,6 +254,45 @@ export default function KitDetail() {
       toast({ title: "Liked!", description: `You liked "${kit?.title}"` });
     },
   });
+
+  useEffect(() => {
+    if (kit?.id) {
+      try {
+        const stored = JSON.parse(localStorage.getItem(`cosigns_${kit.id}`) || "[]");
+        setCoSigns(stored);
+      } catch {}
+    }
+  }, [kit?.id]);
+
+  const handleCoSign = () => {
+    if (!coSignInput.trim() || !kit?.id) return;
+    const newSign: CoSign = {
+      id: `cs-${Date.now()}`,
+      userName: currentUser.name,
+      userHandle: currentUser.handle,
+      userAvatar: currentUser.avatar ?? "",
+      text: coSignInput.trim(),
+      timestamp: "just now",
+    };
+    const updated = [newSign, ...coSigns];
+    setCoSigns(updated);
+    localStorage.setItem(`cosigns_${kit.id}`, JSON.stringify(updated));
+    setCoSignInput("");
+    toast({ title: "Co-Signed! 🔥", description: "+5 REKO earned for vouching this kit" });
+  };
+
+  const toggleBasket = (productId: string, productName: string) => {
+    setBasket(prev => {
+      const next = new Set(prev);
+      if (next.has(productId)) {
+        next.delete(productId);
+      } else {
+        next.add(productId);
+        toast({ title: "Added to basket", description: productName, duration: 1500 });
+      }
+      return next;
+    });
+  };
 
   if (isLoading) {
     return (
@@ -545,6 +584,100 @@ export default function KitDetail() {
             })}
           </div>
         </div>
+      {/* ── Co-Signs ── */}
+      <div className="mt-14 mb-8">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+            <MessageSquare className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h2 className="font-heading font-bold text-xl">Co-Signs</h2>
+            <p className="text-sm text-muted-foreground">
+              {coSigns.length} co-sign{coSigns.length !== 1 ? "s" : ""} · Community vouches
+            </p>
+          </div>
+        </div>
+
+        {/* Input */}
+        <div className="bg-secondary/30 rounded-2xl border border-border p-4 mb-6">
+          <div className="flex gap-3 mb-3">
+            <Avatar className="h-9 w-9 flex-shrink-0">
+              <AvatarImage src={currentUser.avatar ?? undefined} />
+              <AvatarFallback>{currentUser.name[0]}</AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold mb-2">
+                {currentUser.name}{" "}
+                <span className="text-muted-foreground font-normal">{currentUser.handle}</span>
+              </p>
+              <textarea
+                value={coSignInput}
+                onChange={(e) => setCoSignInput(e.target.value.slice(0, 280))}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleCoSign(); }
+                }}
+                placeholder="Vouch for this kit with your honest take…"
+                rows={2}
+                className="w-full text-sm rounded-xl border border-border bg-background px-3 py-2 focus:outline-none focus:ring-1 focus:ring-primary resize-none placeholder:text-muted-foreground/50"
+                data-testid="input-cosign"
+              />
+            </div>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className={`text-xs tabular-nums ${coSignInput.length >= 260 ? "text-amber-500" : "text-muted-foreground"}`}>
+              {coSignInput.length}/280
+            </span>
+            <Button
+              size="sm"
+              disabled={!coSignInput.trim()}
+              onClick={handleCoSign}
+              className="gap-2 rounded-full"
+              data-testid="button-submit-cosign"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" /> Co-Sign It
+            </Button>
+          </div>
+        </div>
+
+        {/* Co-sign feed */}
+        <AnimatePresence>
+          {coSigns.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <MessageSquare className="w-10 h-10 mx-auto mb-3 opacity-20" />
+              <p className="font-medium">No co-signs yet</p>
+              <p className="text-sm mt-1">Be the first to vouch for this kit</p>
+            </div>
+          ) : (
+            coSigns.map((cs, i) => (
+              <motion.div
+                key={cs.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04 }}
+                className="flex gap-3 py-4 border-b border-border last:border-0"
+              >
+                <Avatar className="h-10 w-10 flex-shrink-0">
+                  <AvatarImage src={cs.userAvatar} />
+                  <AvatarFallback>{cs.userName[0]}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline gap-2 flex-wrap mb-1">
+                    <span className="font-semibold text-sm">{cs.userName}</span>
+                    <span className="text-xs text-muted-foreground">{cs.userHandle}</span>
+                    <span className="text-xs text-muted-foreground ml-auto">{cs.timestamp}</span>
+                  </div>
+                  <p className="text-sm text-foreground leading-relaxed">{cs.text}</p>
+                  <div className="mt-2">
+                    <Badge variant="outline" className="text-[10px] text-primary border-primary/30 gap-1 px-2 py-0.5">
+                      <CheckCircle2 className="w-2.5 h-2.5" /> Co-Signed
+                    </Badge>
+                  </div>
+                </div>
+              </motion.div>
+            ))
+          )}
+        </AnimatePresence>
+      </div>
       </main>
 
       <BottomNav />

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -11,11 +11,14 @@ import {
   MessageCircle,
   Send,
   X,
+  Coins,
+  Trophy,
 } from "lucide-react";
 import { ShareButton } from "./ShareButton";
 
 const MAX_OPTIONS = 7;
 const MAX_COMMENT = 150;
+const WAGER_AMOUNTS = [10, 25, 50, 100];
 
 const EMOJI_QUICK = ["🔥", "🐐", "👑", "💪", "🎯", "💯", "😤", "👏", "⚡", "🎉", "🤔", "❌"];
 
@@ -39,9 +42,10 @@ export interface GoatBattleProps {
   category: string;
   options: BattleOption[];
   onVote?: (battleId: string, optionId: string) => void;
+  influencerChallenge?: { name: string; avatar: string; handle: string };
 }
 
-export function GoatBattle({ id, title, category, options: initialOptions, onVote }: GoatBattleProps) {
+export function GoatBattle({ id, title, category, options: initialOptions, onVote, influencerChallenge }: GoatBattleProps) {
   const [options, setOptions] = useState<BattleOption[]>(
     initialOptions.map((o) => ({ ...o, comments: o.comments ?? [] }))
   );
@@ -53,6 +57,11 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
   const [argsOpen, setArgsOpen] = useState(false);
   const [argsOptId, setArgsOptId] = useState<string | null>(null);
   const [commentDraft, setCommentDraft] = useState("");
+
+  // Wager state
+  const [wagerAmount, setWagerAmount] = useState<number | null>(null);
+  const [wagerResult, setWagerResult] = useState<"won" | "lost" | null>(null);
+  const [wagerResolving, setWagerResolving] = useState(false);
 
   const totalVotes = options.reduce((s, o) => s + o.votes + (votedId === o.id ? 1 : 0), 0);
 
@@ -72,6 +81,22 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
     setVotedId(optId);
     onVote?.(id, optId);
   };
+
+  // Resolve wager after vote
+  useEffect(() => {
+    if (!votedId || wagerAmount === null) return;
+    setWagerResolving(true);
+    const currentLeader = [...options].sort(
+      (a, b) =>
+        (b.votes + (votedId === b.id ? 1 : 0)) -
+        (a.votes + (votedId === a.id ? 1 : 0))
+    )[0];
+    const timer = setTimeout(() => {
+      setWagerResult(currentLeader.id === votedId ? "won" : "lost");
+      setWagerResolving(false);
+    }, 1600);
+    return () => clearTimeout(timer);
+  }, [votedId]);
 
   const handleAddChoice = () => {
     const trimmed = newChoice.trim();
@@ -131,17 +156,99 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
         data-testid={`battle-card-${id}`}
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 px-4 py-2.5 flex items-center justify-between border-b border-amber-500/30">
-          <div className="flex items-center gap-2">
-            <GoatRanksIcon size={16} className="text-amber-400" />
-            <span className="font-heading font-bold text-white text-sm tracking-wide">GoatRank</span>
+        <div className="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 px-4 py-2.5 border-b border-amber-500/30">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <GoatRanksIcon size={16} className="text-amber-400" />
+              <span className="font-heading font-bold text-white text-sm tracking-wide">GoatRank</span>
+            </div>
+            <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs">{category}</Badge>
           </div>
-          <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs">{category}</Badge>
+          {influencerChallenge && (
+            <div className="flex items-center gap-1.5 mt-1.5">
+              <img
+                src={influencerChallenge.avatar}
+                alt=""
+                className="w-4 h-4 rounded-full object-cover ring-1 ring-amber-400/50"
+              />
+              <span className="text-[11px] text-amber-300/90 font-medium">
+                {influencerChallenge.name}'s Weekly Challenge
+              </span>
+              <Trophy className="w-3 h-3 text-amber-400 ml-0.5" />
+            </div>
+          )}
         </div>
 
         <div className="p-4">
           {/* Title */}
-          <h3 className="font-heading font-bold text-base mb-4">{title}</h3>
+          <h3 className="font-heading font-bold text-base mb-3">{title}</h3>
+
+          {/* ── REKO Wager Strip ── */}
+          {!votedId && (
+            <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+              <div className="flex items-center gap-2 mb-2">
+                <Coins className="w-3.5 h-3.5 text-amber-400" />
+                <span className="text-xs font-bold text-amber-400 uppercase tracking-wide">Wager REKO</span>
+                {wagerAmount !== null && (
+                  <span className="text-xs text-amber-300/80 ml-auto">{wagerAmount} REKO at stake</span>
+                )}
+              </div>
+              <div className="flex gap-2">
+                {WAGER_AMOUNTS.map((amt) => (
+                  <button
+                    key={amt}
+                    onClick={() => setWagerAmount(wagerAmount === amt ? null : amt)}
+                    className={cn(
+                      "flex-1 py-1.5 rounded-lg text-xs font-bold border transition-all",
+                      wagerAmount === amt
+                        ? "bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-500/25"
+                        : "border-amber-500/30 text-amber-400 hover:border-amber-500/60 hover:bg-amber-500/10"
+                    )}
+                    data-testid={`wager-btn-${amt}-${id}`}
+                  >
+                    {amt}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[10px] text-amber-400/60 mt-1.5 text-center">
+                {wagerAmount === null ? "Pick an amount, then vote to wager" : "Now vote below to place your wager"}
+              </p>
+            </div>
+          )}
+
+          {/* Wager result */}
+          <AnimatePresence>
+            {votedId && wagerAmount !== null && (
+              <motion.div
+                key="wager-result"
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                className={cn(
+                  "mb-4 p-3 rounded-xl border text-center",
+                  wagerResolving
+                    ? "bg-amber-500/10 border-amber-500/20"
+                    : wagerResult === "won"
+                    ? "bg-green-500/10 border-green-500/30"
+                    : "bg-red-500/10 border-red-500/30"
+                )}
+              >
+                {wagerResolving ? (
+                  <span className="text-xs text-amber-400 animate-pulse font-medium">
+                    ⏳ Resolving your {wagerAmount} REKO wager…
+                  </span>
+                ) : wagerResult === "won" ? (
+                  <span className="text-sm font-bold text-green-400">
+                    🔥 Wager Won! +{wagerAmount * 2} REKO
+                  </span>
+                ) : (
+                  <span className="text-sm font-bold text-red-400">
+                    😤 Wager Lost · -{wagerAmount} REKO
+                  </span>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Options */}
           <div className="space-y-2">
@@ -214,7 +321,7 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
                         </motion.span>
                       )}
 
-                      {/* Vote count + % — always visible */}
+                      {/* Vote count + % */}
                       <div className="flex items-center gap-1.5 flex-shrink-0">
                         <span className="text-[11px] text-muted-foreground tabular-nums">
                           {vcount.toLocaleString()}
@@ -316,7 +423,12 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
               {votedId ? (
                 <div className="flex items-center gap-1.5 text-xs">
                   <Flame className="w-3.5 h-3.5 text-primary" />
-                  <span className="text-muted-foreground">Voted! <span className="text-primary font-semibold">+15 REKO</span></span>
+                  <span className="text-muted-foreground">
+                    Voted!{" "}
+                    <span className="text-primary font-semibold">
+                      +{wagerResult === "won" ? wagerAmount! * 2 + 15 : 15} REKO
+                    </span>
+                  </span>
                 </div>
               ) : (
                 <p className="text-xs text-muted-foreground">
@@ -438,7 +550,6 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
 
               {/* Emoji quick-pick + comment input */}
               <div className="px-4 pt-2 pb-6 border-t border-border flex-shrink-0 space-y-2">
-                {/* Current user row */}
                 <div className="flex items-center gap-2">
                   <img
                     src={currentUser.avatar}
@@ -451,7 +562,6 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
                   </span>
                 </div>
 
-                {/* Emoji quick-pick row */}
                 <div className="flex gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
                   {EMOJI_QUICK.map((e) => (
                     <button
@@ -465,7 +575,6 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
                   ))}
                 </div>
 
-                {/* Text input */}
                 <div className="relative">
                   <textarea
                     value={commentDraft}

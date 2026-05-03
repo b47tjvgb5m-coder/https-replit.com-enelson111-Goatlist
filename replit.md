@@ -27,6 +27,12 @@ Preferred communication style: Simple, everyday language.
     - **GoatNow**: A dedicated content discovery page (`/goatnow`) with 12 category thumbnails (Movies & TV, Books, Music, Podcasts, Travel, Food, Gaming, Fashion, Tech, Fitness, Sports, Finance). Clicking a category reveals an infinite-scroll feed of Tribe recommendation posts. Accessible from the bottom nav (TV icon) and via `G then N` keyboard shortcut.
     - **GoatRanks Location Layer**: Integrates user location to provide relevant rankings, with SEO pages for specific locations and AI-powered insights.
     - **Virtual Influencer AI Chat System**: Features 7 AI personas for interactive chat, providing recommendations and engaging with users.
+    - **Influencer Drops**: Live countdown strip on `/chat` showing each influencer's upcoming scheduled drop (Kit, Rank Battle, Q&A). Auto-updates every second. Clicking navigates straight into that influencer's chat.
+    - **Ask the GOAT**: "Ask" button on every influencer card opens a 280-char Q&A bottom sheet. On submit, creates a new conversation with the question pre-sent to the AI and navigates to the live chat response.
+    - **REKO Wager on Ranks**: Wager chips (10/25/50/100 REKO) appear on every GoatBattle card before voting. After voting, a 1.6s resolution animation reveals win (2× payout) or loss, reflected in the REKO footer counter.
+    - **Challenge-Based GoatRanks**: "Challenge of the Week" featured battle card appears at the top of the GoatRanks tab, attributed to a virtual influencer via the `influencerChallenge` prop on `GoatBattle`.
+    - **Kit Co-Sign Flow**: Co-Signs section on every KitDetail page. Users write a 280-char vouch, persisted to localStorage per kit. Co-sign feed shows author avatars, timestamps, and Co-Signed badge. Earns +5 REKO.
+    - **Tribe Leaderboard per Influencer**: Expandable "Top Fans" section on every influencer card in `/chat`. Shows top 5 superfans with gold/silver/bronze medals, point totals, and a points breakdown label.
     - **Personalized Feed Algorithm**: Delivers a tailored content feed based on recency, user interest, engagement, and content utility, with diversity caps to prevent information overload.
 
 ### Backend
