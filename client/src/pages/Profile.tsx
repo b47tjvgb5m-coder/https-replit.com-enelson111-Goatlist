@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { User, Kit, FeedItem, kits, feedItems, currentUser, TribeMember, tribeMembersMock, currentUserTribe, TRIBE_CATEGORIES, creators } from "@/lib/mockData";
 import { useTribeMembers } from "@/lib/useTribeMembers";
+import { usePersonalizedFeed } from "@/lib/hooks";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -10,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { KitCard } from "@/components/KitCard";
 import { FeedCard } from "@/components/FeedCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown, CheckCircle2, ChevronRight, X, ExternalLink, Package, Info, Pencil, Check, ArrowLeft, Grid3X3, FileText, UserPlus, UserCheck } from "lucide-react";
+import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown, CheckCircle2, ChevronRight, X, ExternalLink, Package, Info, Pencil, Check, ArrowLeft, Grid3X3, FileText, UserPlus, UserCheck, Sparkles, Loader2, PlusCircle } from "lucide-react";
 import profileCover from "@assets/generated_images/futuristic_abstract_profile_cover_background.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import { motion, AnimatePresence } from "framer-motion";
@@ -616,6 +617,7 @@ export default function Profile() {
   const params = useParams<{ handle?: string }>();
   if (params.handle) return <PublicProfile handle={params.handle} />;
 
+  const { data: feed, isLoading: feedLoading } = usePersonalizedFeed(currentUser?.id);
   const userKits = kits;
   const userPosts = feedItems;
 
@@ -695,6 +697,9 @@ export default function Profile() {
           <TabsList className="w-full justify-start border-b border-border rounded-none bg-transparent h-auto p-0 gap-6 mb-8 overflow-x-auto">
             <TabsTrigger value="studio" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-heading font-bold text-base" data-testid="tab-creator-studio">
               Creator Studio
+            </TabsTrigger>
+            <TabsTrigger value="feed" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-heading font-bold text-base flex items-center gap-2" data-testid="tab-my-goatlist">
+              <Sparkles className="w-4 h-4" /> MyGoatlist
             </TabsTrigger>
             <TabsTrigger value="tribe" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-heading font-bold text-base flex items-center gap-2" data-testid="tab-my-tribe">
               My Tribe
@@ -780,6 +785,40 @@ export default function Profile() {
                   </CardContent>
                 </Card>
               </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="feed" className="animate-in slide-in-from-bottom-4 fade-in duration-500">
+            <div className="max-w-2xl mx-auto">
+              <div className="flex items-center gap-2 mb-5 px-1">
+                <Sparkles className="w-4 h-4 text-blue-500" />
+                <span className="font-heading font-bold text-sm">For You</span>
+                <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Personalized</span>
+                {feed && feed.length > 0 && (
+                  <span className="text-[11px] text-muted-foreground ml-auto">{feed.length} posts</span>
+                )}
+              </div>
+              {feedLoading ? (
+                <div className="flex items-center justify-center py-20">
+                  <Loader2 className="w-7 h-7 animate-spin text-primary" />
+                </div>
+              ) : feed && feed.length > 0 ? (
+                <>
+                  {feed.map((item: any) => (
+                    <FeedCard key={item.id} item={item} />
+                  ))}
+                  <div className="text-center py-10 text-muted-foreground text-sm">
+                    You're all caught up!
+                  </div>
+                </>
+              ) : (
+                <div className="text-center py-20 text-muted-foreground">
+                  <Sparkles className="w-10 h-10 mx-auto mb-3 text-blue-400" />
+                  <p className="font-medium mb-1">Nothing here yet</p>
+                  <p className="text-sm mb-4">Be the first to share with the community!</p>
+                  <Button size="sm"><PlusCircle className="w-4 h-4 mr-2" /> Create a Post</Button>
+                </div>
+              )}
             </div>
           </TabsContent>
 
