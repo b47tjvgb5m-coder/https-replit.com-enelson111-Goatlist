@@ -246,10 +246,10 @@ export default function MyGoatlistPage() {
                 variant="outline"
                 size="sm"
                 onClick={openTutorial}
-                className="rounded-full gap-1.5 hidden sm:flex"
+                className="rounded-full gap-1.5"
                 data-testid="button-kit-tutorial"
               >
-                <BookOpen className="w-3.5 h-3.5" /> How it works
+                <BookOpen className="w-3.5 h-3.5" /> Tutorial
               </Button>
               <Button
                 onClick={() => setShowCreateKit(true)}
@@ -282,6 +282,28 @@ export default function MyGoatlistPage() {
 
             {/* ── MY KITS TAB ── */}
             <TabsContent value="kits">
+              {/* Tutorial banner — always visible */}
+              <div className="flex items-center justify-between bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 mb-5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-primary/15 flex items-center justify-center flex-shrink-0">
+                    <BookOpen className="w-4 h-4 text-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold leading-tight">New to GoatKits?</p>
+                    <p className="text-xs text-muted-foreground truncate">Learn how to earn passive income via Amazon affiliate fees</p>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={openTutorial}
+                  className="rounded-full gap-1.5 flex-shrink-0 ml-3 border-primary/30 text-primary hover:bg-primary/10"
+                  data-testid="button-kits-tab-tutorial"
+                >
+                  <BookOpen className="w-3.5 h-3.5" /> Tutorial
+                </Button>
+              </div>
+
               {kitsLoading ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {Array.from({ length: 3 }).map((_, i) => (
