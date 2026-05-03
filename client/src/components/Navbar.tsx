@@ -104,19 +104,18 @@ export function Navbar() {
             <span className="absolute top-1 right-1 h-2.5 w-2.5 bg-primary border-2 border-background rounded-full"></span>
           </Button>
 
-          <div className="hidden sm:block">
-             <Link href="/profile">
-               <Avatar className="h-10 w-10 border-2 border-border cursor-pointer hover:ring-2 ring-primary transition-all">
-                  <AvatarImage src={currentUser.avatar} />
-                  <AvatarFallback>AR</AvatarFallback>
-               </Avatar>
-             </Link>
-          </div>
-
           {/* Mobile Menu Toggle */}
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsMenuOpen(!isMenuOpen)}>
             {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </Button>
+
+          {/* Profile Avatar — always rightmost */}
+          <Link href="/profile">
+            <Avatar className="h-10 w-10 border-2 border-border cursor-pointer hover:ring-2 ring-primary transition-all" data-testid="nav-profile-avatar">
+              <AvatarImage src={currentUser.avatar} />
+              <AvatarFallback>AR</AvatarFallback>
+            </Avatar>
+          </Link>
         </div>
       </div>
 
