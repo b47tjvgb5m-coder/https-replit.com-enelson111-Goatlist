@@ -18,6 +18,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link, useLocation } from "wouter";
 import { KitCard } from "@/components/KitCard";
 import { KitTutorialModal } from "@/components/KitTutorialModal";
+import { CreateKitModal } from "@/components/CreateKitModal";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import { currentUser } from "@/lib/mockData";
 import { useToast } from "@/hooks/use-toast";
@@ -150,8 +151,9 @@ export default function MyGoatlistPage() {
     toast({ title: "Post removed" });
   }
 
+  const [showCreateKit, setShowCreateKit] = useState(false);
   const openTutorial = () => setShowTutorial(true);
-  const handleStartBuilding = () => navigate("/create");
+  const handleStartBuilding = () => setShowCreateKit(true);
 
   const { data: myKits = [], isLoading: kitsLoading } = useQuery<any[]>({
     queryKey: [`/api/users/${currentUser.id}/kits`],
@@ -195,6 +197,12 @@ export default function MyGoatlistPage() {
             onStartBuilding={handleStartBuilding}
           />
 
+          {/* Create Kit modal */}
+          <CreateKitModal
+            open={showCreateKit}
+            onClose={() => setShowCreateKit(false)}
+          />
+
           {/* Header */}
           <div className="flex items-start justify-between mb-6">
             <div>
@@ -216,7 +224,7 @@ export default function MyGoatlistPage() {
                 <BookOpen className="w-3.5 h-3.5" /> How it works
               </Button>
               <Button
-                onClick={openTutorial}
+                onClick={() => setShowCreateKit(true)}
                 className="rounded-full gap-2 bg-primary text-white"
                 data-testid="button-create-kit"
               >
@@ -312,7 +320,7 @@ export default function MyGoatlistPage() {
                   </p>
                   <div className="flex items-center justify-center gap-3 flex-wrap">
                     <Button
-                      onClick={openTutorial}
+                      onClick={() => setShowCreateKit(true)}
                       className="rounded-full gap-2 bg-primary text-white px-8"
                       data-testid="button-create-first-kit"
                     >
