@@ -36,7 +36,12 @@ import {
   Navigation,
   ChevronDown,
   Check,
+  Bell,
+  Clock,
 } from "lucide-react";
+import { useStreak } from "@/lib/useStreak";
+import { useDailyChallenge } from "@/lib/useDailyChallenge";
+import { useActivityUnread } from "@/pages/ActivityFeed";
 import { GoatRanksIcon } from "@/components/GoatRanksIcon";
 import goatLogo from "@assets/official_logo.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
@@ -69,6 +74,9 @@ export default function Home() {
   const { location: userLocation, loading: locationLoading, error: locationError, requestLocation, setManualLocation } = useUserLocation();
   const { data: kits, isLoading: kitsLoading } = useKits();
   const { data: feed, isLoading: feedLoading } = usePersonalizedFeed(currentUser?.id);
+  const streak = useStreak();
+  const daily = useDailyChallenge();
+  const activityUnread = useActivityUnread();
 
   const localBattles = userLocation ? battles.filter((b) => b.location?.slug === userLocation.slug) : [];
 
@@ -132,11 +140,38 @@ export default function Home() {
 
           {/* Right: REKO + actions */}
           <div className="flex items-center gap-1">
+            {/* REKO balance */}
             <div className="hidden sm:flex items-center gap-1.5 bg-foreground text-background px-3 py-1.5 rounded-full text-xs font-mono font-bold">
               <img src={rekoIcon} alt="REKO" className="w-4 h-4" />
               {currentUser.rekoBalance}
             </div>
+
+            {/* Streak flame */}
+            {streak > 0 && (
+              <div
+                className="flex items-center gap-1 px-2 py-1 rounded-full bg-orange-500/10 border border-orange-500/20 cursor-default"
+                title={`${streak}-day streak! Keep logging in daily.`}
+                data-testid="streak-badge"
+              >
+                <Flame className="w-3.5 h-3.5 text-orange-500" />
+                <span className="text-[11px] font-bold text-orange-500 tabular-nums">{streak}</span>
+              </div>
+            )}
+
             <ThemeToggle />
+
+            {/* Activity bell */}
+            <Link href="/activity">
+              <Button variant="ghost" size="icon" className="h-9 w-9 relative" data-testid="nav-activity">
+                <Bell className="w-5 h-5" />
+                {activityUnread > 0 && (
+                  <span className="absolute top-1 right-1 h-4 w-4 bg-primary text-primary-foreground text-[9px] font-bold rounded-full flex items-center justify-center">
+                    {activityUnread > 9 ? "9+" : activityUnread}
+                  </span>
+                )}
+              </Button>
+            </Link>
+
             <Link href="/chat">
               <Button variant="ghost" size="icon" className="h-9 w-9" data-testid="nav-chat-header">
                 <Sparkles className="w-5 h-5" />
@@ -427,28 +462,43 @@ export default function Home() {
                 })}
               </div>
 
-              {/* ── Challenge of the Week ── */}
+              {/* ── Daily GoatRank Challenge ── */}
               <div className="mb-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-amber-500 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-full">
-                    ⚡ Challenge of the Week
-                  </span>
+                {/* Header row */}
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-amber-500 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-full">
+                      ⚡ Daily Challenge
+                    </span>
+                    {daily.isEarlyWindow && !daily.hasVoted && (
+                      <span className="text-[10px] font-bold text-green-500 bg-green-500/10 border border-green-500/20 px-2 py-0.5 rounded-full animate-pulse">
+                        +10 REKO early bonus
+                      </span>
+                    )}
+                    {daily.hasVoted && (
+                      <span className="text-[10px] font-bold text-blue-500 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-full">
+                        ✓ Voted today
+                      </span>
+                    )}
+                  </div>
+                  {/* Countdown */}
+                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Clock className="w-3 h-3" />
+                    <span className="font-mono tabular-nums">{daily.countdown}</span>
+                  </div>
                 </div>
+
                 <GoatBattle
-                  id="challenge-weekly-001"
-                  title="Who had the most iconic music era this decade?"
-                  category="Music"
+                  id={`daily-challenge-${daily.dayIndex}`}
+                  title={daily.challenge.title}
+                  category={daily.challenge.category}
                   influencerChallenge={{
-                    name: "MavFitness",
+                    name: "GoatList Daily",
                     avatar: "https://i.pravatar.cc/300?img=15",
-                    handle: "@mavfitness",
+                    handle: "@goatlist",
                   }}
-                  options={[
-                    { id: "cw-1", name: "Taylor Swift — The Eras Tour", votes: 3840 },
-                    { id: "cw-2", name: "Beyoncé — Renaissance", votes: 3210 },
-                    { id: "cw-3", name: "Drake — OVO Decade", votes: 2100 },
-                    { id: "cw-4", name: "Kendrick Lamar — TPAB Era", votes: 1850 },
-                  ]}
+                  options={daily.challenge.options.map(o => ({ ...o }))}
+                  onVote={() => daily.markVoted()}
                 />
               </div>
 

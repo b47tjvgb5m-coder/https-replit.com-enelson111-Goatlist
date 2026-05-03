@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { ShoppingBag, Menu, X, MessageCircle, Keyboard, MessageSquarePlus, MessageSquare, Utensils } from "lucide-react";
+import { ShoppingBag, Menu, X, MessageCircle, Keyboard, MessageSquarePlus, MessageSquare, Utensils, Bell } from "lucide-react";
 import { mockConversations } from "@/lib/mockData";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,11 +13,13 @@ import { ThemeToggle } from "./ThemeToggle";
 import { SearchBar } from "./SearchBar";
 import { KeyboardShortcutsModal } from "./KeyboardShortcutsModal";
 import { FeedbackModal } from "./FeedbackModal";
+import { useActivityUnread } from "@/pages/ActivityFeed";
 
 export function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const activityUnread = useActivityUnread();
 
   useEffect(() => {
     function handler() { setFeedbackOpen(true); }
@@ -81,6 +83,18 @@ export function Navbar() {
 
           {/* Theme Toggle */}
           <ThemeToggle />
+
+          {/* Activity Feed Bell */}
+          <Link href="/activity">
+            <Button variant="ghost" size="icon" className="relative hover:bg-primary/10 hover:text-primary" data-testid="nav-activity">
+              <Bell className="h-5 w-5" />
+              {activityUnread > 0 && (
+                <span className="absolute top-1 right-1 h-4 w-4 bg-primary text-primary-foreground text-[9px] font-bold rounded-full flex items-center justify-center">
+                  {activityUnread > 9 ? "9+" : activityUnread}
+                </span>
+              )}
+            </Button>
+          </Link>
 
           {/* Direct Messages */}
           {(() => {

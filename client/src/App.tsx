@@ -20,6 +20,7 @@ import Messages from "@/pages/Messages";
 import Whitepaper from "@/pages/Whitepaper";
 import Deck from "@/pages/Deck";
 import RanksLocation from "@/pages/RanksLocation";
+import ActivityFeed from "@/pages/ActivityFeed";
 import { KeyboardShortcutsModal } from "@/components/KeyboardShortcutsModal";
 import { WelcomeModal } from "@/components/WelcomeModal";
 import { TribeAssignSheet } from "@/components/TribeAssignSheet";
@@ -181,6 +182,7 @@ function Router() {
       <Route path="/deck" component={Deck} />
       <Route path="/ranks/:locationSlug/:category" component={RanksLocation} />
       <Route path="/ranks/:locationSlug" component={RanksLocation} />
+      <Route path="/activity" component={ActivityFeed} />
       <Route component={NotFound} />
     </Switch>
   );
