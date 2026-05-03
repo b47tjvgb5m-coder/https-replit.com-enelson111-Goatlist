@@ -1467,11 +1467,16 @@ export default function Profile() {
               {userKits.map(kit => (
                 <KitCard key={kit.id} kit={kit} />
               ))}
-              <div className="border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center min-h-[300px] text-muted-foreground hover:text-primary hover:border-primary hover:bg-primary/5 transition-all cursor-pointer group">
+              <div
+                onClick={() => navigate('/lists')}
+                data-testid="button-create-new-kit"
+                className="border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center min-h-[300px] text-muted-foreground hover:text-primary hover:border-primary hover:bg-primary/5 transition-all cursor-pointer group"
+              >
                 <div className="w-16 h-16 rounded-full bg-secondary mb-4 flex items-center justify-center group-hover:scale-110 transition-transform">
                   <span className="text-3xl">+</span>
                 </div>
                 <span className="font-bold">Create New Kit</span>
+                <span className="text-xs mt-1 opacity-70">Opens Creator Studio</span>
               </div>
             </div>
           </TabsContent>
