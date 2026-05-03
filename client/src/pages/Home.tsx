@@ -440,7 +440,7 @@ export default function Home() {
                   category="Music"
                   influencerChallenge={{
                     name: "MavFitness",
-                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=MavFitness",
+                    avatar: "https://i.pravatar.cc/300?img=15",
                     handle: "@mavfitness",
                   }}
                   options={[

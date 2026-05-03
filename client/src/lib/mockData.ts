@@ -65,7 +65,7 @@ export const currentUser: User = {
   id: 'u1',
   name: 'Alex Rivera',
   handle: '@arivera',
-  avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Alex',
+  avatar: 'https://i.pravatar.cc/300?img=8',
   rekoBalance: 450,
 };
 
@@ -93,16 +93,16 @@ export const tribeMembersMock: TribeMember[] = [
   { id: "tm1", name: "Jordan Spieth", handle: "@jordanspieth", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face", specialty: "Sports", bio: "Pro golfer & fitness advocate. Sharing the grind daily.", kitsCount: 8, followersCount: "2.3M", isVerified: true },
   { id: "tm2", name: "Sarah Chen", handle: "@sarahcooks", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face", specialty: "Nutrition & Food", bio: "Michelin-trained chef turned creator. Healthy food that doesn't suck.", kitsCount: 14, followersCount: "890K", isVerified: true },
   { id: "tm3", name: "Mike Johnson", handle: "@techmikereviews", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face", specialty: "Tech & Gadgets", bio: "I review every gadget so you don't have to.", kitsCount: 22, followersCount: "1.2M" },
-  { id: "tm4", name: "Coach Mav", handle: "@mavfitness", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=MavFitness&backgroundColor=b6e3f4", specialty: "Strength Training", bio: "NSCA certified. Helping regular people build extraordinary bodies.", kitsCount: 11, followersCount: "340K" },
-  { id: "tm5", name: "Dr. Kai Gains", handle: "@drkgains", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=DrKGains&backgroundColor=ffd5dc", specialty: "Health & Wellness", bio: "Sports medicine physician. Evidence-based performance optimization.", kitsCount: 6, followersCount: "210K", isVerified: true },
-  { id: "tm6", name: "Jules Passport", handle: "@julespassport", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=JulesPassport&backgroundColor=ffd5dc", specialty: "Travel", bio: "64 countries. Budget hacks, visa tips, and hidden gems.", kitsCount: 19, followersCount: "560K" },
-  { id: "tm7", name: "Cash Clover", handle: "@cashclover", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=CashClover&backgroundColor=d1f4d0", specialty: "Finance & Investing", bio: "FIRE movement advocate. From broke at 22 to FI at 34.", kitsCount: 9, followersCount: "420K" },
-  { id: "tm8", name: "Dev Diana", handle: "@devdiana", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=DevDiana&backgroundColor=d1f4d0", specialty: "Tech & Gadgets", bio: "Senior SWE → indie creator. I teach what nobody else will.", kitsCount: 7, followersCount: "188K" },
+  { id: "tm4", name: "Coach Mav", handle: "@mavfitness", avatar: "https://i.pravatar.cc/300?img=15", specialty: "Strength Training", bio: "NSCA certified. Helping regular people build extraordinary bodies.", kitsCount: 11, followersCount: "340K" },
+  { id: "tm5", name: "Dr. Kai Gains", handle: "@drkgains", avatar: "https://i.pravatar.cc/300?img=20", specialty: "Health & Wellness", bio: "Sports medicine physician. Evidence-based performance optimization.", kitsCount: 6, followersCount: "210K", isVerified: true },
+  { id: "tm6", name: "Jules Passport", handle: "@julespassport", avatar: "https://i.pravatar.cc/300?img=27", specialty: "Travel", bio: "64 countries. Budget hacks, visa tips, and hidden gems.", kitsCount: 19, followersCount: "560K" },
+  { id: "tm7", name: "Cash Clover", handle: "@cashclover", avatar: "https://i.pravatar.cc/300?img=33", specialty: "Finance & Investing", bio: "FIRE movement advocate. From broke at 22 to FI at 34.", kitsCount: 9, followersCount: "420K" },
+  { id: "tm8", name: "Dev Diana", handle: "@devdiana", avatar: "https://i.pravatar.cc/300?img=50", specialty: "Tech & Gadgets", bio: "Senior SWE → indie creator. I teach what nobody else will.", kitsCount: 7, followersCount: "188K" },
   { id: "tm9", name: "Olivia Runs", handle: "@oliviaruns", avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face", specialty: "Running", bio: "Sub-3hr marathoner. Gear reviews, training plans, race recaps.", kitsCount: 12, followersCount: "97K" },
   { id: "tm10", name: "Liam Lifts", handle: "@liamlifts", avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face", specialty: "Strength Training", bio: "IPF powerlifter. Technique breakdowns that actually make sense.", kitsCount: 5, followersCount: "145K" },
   { id: "tm11", name: "Zen Priya", handle: "@zenpriya", avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop&crop=face", specialty: "Mindfulness", bio: "RYT-500 instructor. Breath work, stillness, and morning rituals.", kitsCount: 4, followersCount: "78K" },
-  { id: "tm12", name: "Reel Rex", handle: "@reelrex", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=ReelRex&backgroundColor=ffdfbf", specialty: "Film & TV", bio: "Former Sundance programmer. Curating films most people miss.", kitsCount: 16, followersCount: "233K" },
-  { id: "tm13", name: "Page Turner", handle: "@pageturner", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=PageTurner&backgroundColor=b6e3f4", specialty: "Books & Learning", bio: "Read 200+ books a year. Notes, summaries, and must-reads.", kitsCount: 31, followersCount: "310K" },
+  { id: "tm12", name: "Reel Rex", handle: "@reelrex", avatar: "https://i.pravatar.cc/300?img=32", specialty: "Film & TV", bio: "Former Sundance programmer. Curating films most people miss.", kitsCount: 16, followersCount: "233K" },
+  { id: "tm13", name: "Page Turner", handle: "@pageturner", avatar: "https://i.pravatar.cc/300?img=35", specialty: "Books & Learning", bio: "Read 200+ books a year. Notes, summaries, and must-reads.", kitsCount: 31, followersCount: "310K" },
   { id: "tm14", name: "Nadia Cycles", handle: "@nadiacycles", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face", specialty: "Cycling", bio: "Cat 2 road racer. Gear, routes, and everything in between.", kitsCount: 8, followersCount: "62K" },
   { id: "tm15", name: "Flex Founder", handle: "@flexfounder", avatar: "https://images.unsplash.com/photo-1463453091185-61582044d556?w=100&h=100&fit=crop&crop=face", specialty: "Entrepreneurship", bio: "3x founder. Shipped 2, sold 1. Sharing it all unfiltered.", kitsCount: 10, followersCount: "401K" },
 ];
@@ -147,7 +147,7 @@ export const creators: User[] = [
     id: 'c1',
     name: 'Jessica Chen',
     handle: '@jessicachen',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Jessica',
+    avatar: 'https://i.pravatar.cc/300?img=9',
     rekoBalance: 12000,
     isCreator: true,
   },
@@ -155,7 +155,7 @@ export const creators: User[] = [
     id: 'c2',
     name: 'Marcus Stroman',
     handle: '@marcus_s',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Marcus',
+    avatar: 'https://i.pravatar.cc/300?img=6',
     rekoBalance: 8500,
     isCreator: true,
   },
@@ -163,7 +163,7 @@ export const creators: User[] = [
     id: 'c3',
     name: 'Sarah Jenkins',
     handle: '@sarahreads',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah',
+    avatar: 'https://i.pravatar.cc/300?img=26',
     rekoBalance: 3200,
     isCreator: false,
   },
@@ -294,7 +294,7 @@ export const mockConversations: DMConversation[] = [
   },
   {
     id: 'dm2',
-    participant: { id: 'tm4', name: 'Coach Mav', handle: '@mavfitness', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=MavFitness&backgroundColor=b6e3f4', specialty: 'Strength Training', bio: 'NSCA certified trainer.', kitsCount: 11, followersCount: '340K' },
+    participant: { id: 'tm4', name: 'Coach Mav', handle: '@mavfitness', avatar: 'https://i.pravatar.cc/300?img=15', specialty: 'Strength Training', bio: 'NSCA certified trainer.', kitsCount: 11, followersCount: '340K' },
     status: 'accepted',
     lastMessageAt: '1h ago',
     unreadCount: 0,
@@ -317,7 +317,7 @@ export const mockConversations: DMConversation[] = [
   },
   {
     id: 'dm4',
-    participant: { id: 'tm6', name: 'Jules Passport', handle: '@julespassport', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=JulesPassport&backgroundColor=ffd5dc', specialty: 'Travel', bio: '64 countries. Budget hacks, visa tips, hidden gems.', kitsCount: 19, followersCount: '560K' },
+    participant: { id: 'tm6', name: 'Jules Passport', handle: '@julespassport', avatar: 'https://i.pravatar.cc/300?img=27', specialty: 'Travel', bio: '64 countries. Budget hacks, visa tips, hidden gems.', kitsCount: 19, followersCount: '560K' },
     status: 'pending_sent',
     lastMessageAt: '5h ago',
     unreadCount: 0,
@@ -329,9 +329,9 @@ export const mockConversations: DMConversation[] = [
 
 export const mockPublicComments: Record<string, PublicComment[]> = {
   f1: [
-    { id: 'c1', author: { name: 'Reel Rex', handle: '@reelrex', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=ReelRex&backgroundColor=ffdfbf' }, content: 'Scorsese for me, no question. Goodfellas alone is a masterclass.', timestamp: '1h ago', likes: 34 },
-    { id: 'c2', author: { name: 'Dev Diana', handle: '@devdiana', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DevDiana&backgroundColor=d1f4d0' }, content: 'Nolan changed filmmaking with Inception. Interstellar still lives in my head rent-free.', timestamp: '2h ago', likes: 21 },
-    { id: 'c3', author: { name: 'Jules Passport', handle: '@julespassport', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=JulesPassport&backgroundColor=ffd5dc' }, content: 'Tarantino is the most ORIGINAL of the three. Dialogue alone is unmatched.', timestamp: '2h ago', likes: 18 },
+    { id: 'c1', author: { name: 'Reel Rex', handle: '@reelrex', avatar: 'https://i.pravatar.cc/300?img=32' }, content: 'Scorsese for me, no question. Goodfellas alone is a masterclass.', timestamp: '1h ago', likes: 34 },
+    { id: 'c2', author: { name: 'Dev Diana', handle: '@devdiana', avatar: 'https://i.pravatar.cc/300?img=50' }, content: 'Nolan changed filmmaking with Inception. Interstellar still lives in my head rent-free.', timestamp: '2h ago', likes: 21 },
+    { id: 'c3', author: { name: 'Jules Passport', handle: '@julespassport', avatar: 'https://i.pravatar.cc/300?img=27' }, content: 'Tarantino is the most ORIGINAL of the three. Dialogue alone is unmatched.', timestamp: '2h ago', likes: 18 },
   ],
   f2: [
     { id: 'c4', author: { name: 'Zen Priya', handle: '@zenpriya', avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop&crop=face' }, content: 'Just ordered from this kit! Can\'t wait for the serum to arrive 🧴', timestamp: '3h ago', likes: 12 },
@@ -339,10 +339,10 @@ export const mockPublicComments: Record<string, PublicComment[]> = {
   ],
   f3: [
     { id: 'c6', author: { name: 'Liam Lifts', handle: '@liamlifts', avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face' }, content: 'Pull day here! Finishing with 200 face pulls because @mavfitness told me to 🙏', timestamp: '5h ago', likes: 44 },
-    { id: 'c7', author: { name: 'Coach Mav', handle: '@mavfitness', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=MavFitness&backgroundColor=b6e3f4' }, content: '💪 That\'s what I like to see. Don\'t skip the rotator cuff work!', timestamp: '5h ago', likes: 67 },
+    { id: 'c7', author: { name: 'Coach Mav', handle: '@mavfitness', avatar: 'https://i.pravatar.cc/300?img=15' }, content: '💪 That\'s what I like to see. Don\'t skip the rotator cuff work!', timestamp: '5h ago', likes: 67 },
   ],
   f4: [
-    { id: 'c8', author: { name: 'Page Turner', handle: '@pageturner', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=PageTurner&backgroundColor=b6e3f4' }, content: 'Read it in 3 days. The ending is PERFECT. No spoilers but wow.', timestamp: '20h ago', likes: 89 },
-    { id: 'c9', author: { name: 'Cash Clover', handle: '@cashclover', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=CashClover&backgroundColor=d1f4d0' }, content: 'On my list for this month! Thanks for the nudge Sarah 📚', timestamp: '22h ago', likes: 11 },
+    { id: 'c8', author: { name: 'Page Turner', handle: '@pageturner', avatar: 'https://i.pravatar.cc/300?img=35' }, content: 'Read it in 3 days. The ending is PERFECT. No spoilers but wow.', timestamp: '20h ago', likes: 89 },
+    { id: 'c9', author: { name: 'Cash Clover', handle: '@cashclover', avatar: 'https://i.pravatar.cc/300?img=33' }, content: 'On my list for this month! Thanks for the nudge Sarah 📚', timestamp: '22h ago', likes: 11 },
   ],
 };

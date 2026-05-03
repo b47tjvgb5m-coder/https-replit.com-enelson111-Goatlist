@@ -114,25 +114,25 @@ function formatCountdown(ms: number) {
 
 const MOCK_LEADERBOARD = [
   [
-    { name: "Jordan K.", handle: "@jkwrites", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=JordanK", score: 4820 },
-    { name: "Maya T.", handle: "@mayat", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=MayaT", score: 3610 },
-    { name: "Chris B.", handle: "@chrisb", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=ChrisB", score: 2990 },
-    { name: "Anya R.", handle: "@anyar", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=AnyaR", score: 2150 },
-    { name: "Sam L.", handle: "@saml", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=SamL", score: 1840 },
+    { name: "Jordan K.", handle: "@jkwrites", avatar: "https://i.pravatar.cc/300?img=4", score: 4820 },
+    { name: "Maya T.", handle: "@mayat", avatar: "https://i.pravatar.cc/300?img=10", score: 3610 },
+    { name: "Chris B.", handle: "@chrisb", avatar: "https://i.pravatar.cc/300?img=18", score: 2990 },
+    { name: "Anya R.", handle: "@anyar", avatar: "https://i.pravatar.cc/300?img=21", score: 2150 },
+    { name: "Sam L.", handle: "@saml", avatar: "https://i.pravatar.cc/300?img=24", score: 1840 },
   ],
   [
-    { name: "Derek W.", handle: "@derekw", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=DerekW", score: 5200 },
-    { name: "Priya M.", handle: "@priyam", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=PriyaM", score: 4100 },
-    { name: "Alex S.", handle: "@alexs", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=AlexS", score: 3370 },
-    { name: "Liv C.", handle: "@livc", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=LivC", score: 2880 },
-    { name: "Marcus D.", handle: "@marcusd", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=MarcusD", score: 2020 },
+    { name: "Derek W.", handle: "@derekw", avatar: "https://i.pravatar.cc/300?img=28", score: 5200 },
+    { name: "Priya M.", handle: "@priyam", avatar: "https://i.pravatar.cc/300?img=46", score: 4100 },
+    { name: "Alex S.", handle: "@alexs", avatar: "https://i.pravatar.cc/300?img=49", score: 3370 },
+    { name: "Liv C.", handle: "@livc", avatar: "https://i.pravatar.cc/300?img=67", score: 2880 },
+    { name: "Marcus D.", handle: "@marcusd", avatar: "https://i.pravatar.cc/300?img=68", score: 2020 },
   ],
   [
-    { name: "Keisha L.", handle: "@keishal", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=KeishaL", score: 6100 },
-    { name: "Ryan P.", handle: "@ryanp", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=RyanP", score: 4440 },
-    { name: "Zoe H.", handle: "@zoeh", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=ZoeH", score: 3800 },
-    { name: "Nate G.", handle: "@nateg", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=NateG", score: 2650 },
-    { name: "Tara J.", handle: "@taraj", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=TaraJ", score: 1990 },
+    { name: "Keisha L.", handle: "@keishal", avatar: "https://i.pravatar.cc/300?img=70", score: 6100 },
+    { name: "Ryan P.", handle: "@ryanp", avatar: "https://i.pravatar.cc/300?img=9", score: 4440 },
+    { name: "Zoe H.", handle: "@zoeh", avatar: "https://i.pravatar.cc/300?img=12", score: 3800 },
+    { name: "Nate G.", handle: "@nateg", avatar: "https://i.pravatar.cc/300?img=16", score: 2650 },
+    { name: "Tara J.", handle: "@taraj", avatar: "https://i.pravatar.cc/300?img=22", score: 1990 },
   ],
 ];
 

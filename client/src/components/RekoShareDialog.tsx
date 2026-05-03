@@ -200,7 +200,7 @@ export function RekoShareDialog({ open, onOpenChange, venue, userId }: RekoShare
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-2">
                         <img
-                          src={share.user?.avatar || "https://api.dicebear.com/7.x/avataaars/svg?seed=user"}
+                          src={share.user?.avatar || "https://i.pravatar.cc/300?img=70"}
                           alt={share.user?.name}
                           className="w-6 h-6 rounded-full"
                         />
