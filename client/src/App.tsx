@@ -68,6 +68,50 @@ function GlobalShortcuts() {
         return;
       }
 
+      if (key === "d" || key === "D") {
+        document.dispatchEvent(new CustomEvent("goatlist:toggle-theme"));
+        e.preventDefault();
+        return;
+      }
+
+      if (key === "f" || key === "F") {
+        document.dispatchEvent(new CustomEvent("goatlist:open-feedback"));
+        e.preventDefault();
+        return;
+      }
+
+      if (key === "b" || key === "B") {
+        window.history.back();
+        e.preventDefault();
+        return;
+      }
+
+      if (key === "j" || key === "J") {
+        const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-feed-card]"));
+        if (cards.length) {
+          const next = cards.find(c => c.getBoundingClientRect().top > 100);
+          if (next) next.scrollIntoView({ behavior: "smooth", block: "start" });
+          else window.scrollBy({ top: 400, behavior: "smooth" });
+        } else {
+          window.scrollBy({ top: 400, behavior: "smooth" });
+        }
+        e.preventDefault();
+        return;
+      }
+
+      if (key === "k" || key === "K") {
+        const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-feed-card]")).reverse();
+        if (cards.length) {
+          const prev = cards.find(c => c.getBoundingClientRect().bottom < window.innerHeight - 100);
+          if (prev) prev.scrollIntoView({ behavior: "smooth", block: "start" });
+          else window.scrollBy({ top: -400, behavior: "smooth" });
+        } else {
+          window.scrollBy({ top: -400, behavior: "smooth" });
+        }
+        e.preventDefault();
+        return;
+      }
+
       if (key === "g" || key === "G") {
         gPendingRef.current = true;
         if (gTimerRef.current) clearTimeout(gTimerRef.current);
@@ -87,6 +131,8 @@ function GlobalShortcuts() {
           s: "/search", S: "/search",
           n: "/goatnow", N: "/goatnow",
           m: "/messages", M: "/messages",
+          k: "/kits",    K: "/kits",
+          l: "/lists",   L: "/lists",
         };
         if (nav[key]) {
           navigate(nav[key]);

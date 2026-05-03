@@ -87,7 +87,7 @@ export function FeedCard({ item }: FeedCardProps) {
   }
 
   return (
-    <div className="bg-background border border-border rounded-xl overflow-hidden mb-6 shadow-sm hover:shadow-md transition-shadow">
+    <div data-feed-card className="bg-background border border-border rounded-xl overflow-hidden mb-6 shadow-sm hover:shadow-md transition-shadow">
       {/* Header */}
       <div className="p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">

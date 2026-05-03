@@ -14,31 +14,46 @@ interface ShortcutGroup {
 
 const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
-    group: "Navigation",
+    group: "Navigate to…",
     shortcuts: [
-      { key: "/", description: "Focus search bar" },
-      { key: "C", description: "Open Create dialog" },
-      { key: "G then H", description: "Go to Home" },
-      { key: "G then N", description: "Go to GoatNow" },
-      { key: "G then F", description: "Go to I'm Hungry" },
-      { key: "G then T", description: "Go to Chat" },
-      { key: "G then P", description: "Go to Profile" },
+      { key: "G then H", description: "Home feed" },
+      { key: "G then N", description: "GoatNow" },
+      { key: "G then K", description: "GoatKits" },
+      { key: "G then F", description: "I'm Hungry" },
+      { key: "G then T", description: "Chat with AI" },
+      { key: "G then P", description: "Profile" },
+      { key: "G then L", description: "Creator Studio (lists)" },
+      { key: "G then M", description: "Messages" },
+      { key: "G then S", description: "Search page" },
+      { key: "B", description: "Go back" },
     ],
   },
   {
-    group: "GoatRanks",
+    group: "Home Tabs",
     shortcuts: [
-      { key: "1", description: "Switch to MyGoatlist tab" },
-      { key: "2", description: "Switch to GoatKits tab" },
-      { key: "3", description: "Switch to GoatRanks tab" },
+      { key: "1", description: "MyGoatlist feed" },
+      { key: "2", description: "GoatKits tab" },
+      { key: "3", description: "GoatRanks tab" },
+      { key: "4", description: "GoatNow tab" },
       { key: "L", description: "Open Live Power Rankings" },
+    ],
+  },
+  {
+    group: "Actions",
+    shortcuts: [
+      { key: "/", description: "Focus search bar" },
+      { key: "C", description: "Create new kit / post" },
+      { key: "D", description: "Toggle dark / light mode" },
+      { key: "F", description: "Open feedback form" },
+      { key: "J", description: "Scroll to next card" },
+      { key: "K", description: "Scroll to previous card" },
     ],
   },
   {
     group: "General",
     shortcuts: [
-      { key: "?", description: "Show this shortcuts help" },
-      { key: "Esc", description: "Close dialogs / overlays" },
+      { key: "?", description: "Show / hide this panel" },
+      { key: "Esc", description: "Close dialogs & overlays" },
     ],
   },
 ];
@@ -80,7 +95,7 @@ export function KeyboardShortcutsModal({ open, onClose }: Props) {
             className="fixed inset-0 z-[80] flex items-center justify-center p-4 pointer-events-none"
           >
             <div
-              className="pointer-events-auto w-full max-w-md bg-background border border-border rounded-2xl shadow-2xl overflow-hidden"
+              className="pointer-events-auto w-full max-w-lg bg-background border border-border rounded-2xl shadow-2xl overflow-hidden"
               onClick={(e) => e.stopPropagation()}
               data-testid="keyboard-shortcuts-modal"
             >
@@ -104,50 +119,53 @@ export function KeyboardShortcutsModal({ open, onClose }: Props) {
                 </button>
               </div>
 
-              {/* Shortcut groups */}
-              <div className="px-5 py-4 space-y-5 max-h-[70vh] overflow-y-auto">
-                {SHORTCUT_GROUPS.map((group) => (
-                  <div key={group.group}>
-                    <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2.5">
-                      {group.group}
-                    </p>
-                    <div className="space-y-1">
-                      {group.shortcuts.map((s) => (
-                        <div
-                          key={s.key}
-                          className="flex items-center justify-between py-1.5"
-                        >
-                          <span className="text-sm text-foreground/80">{s.description}</span>
-                          <div className="flex items-center gap-1">
-                            {s.key.includes(" then ") ? (
-                              s.key.split(" then ").map((k, i, arr) => (
-                                <span key={k} className="flex items-center gap-1">
-                                  <kbd className="inline-flex items-center justify-center min-w-[28px] h-6 px-1.5 rounded-md bg-muted border border-border text-[11px] font-mono font-semibold shadow-sm">
-                                    {k}
-                                  </kbd>
-                                  {i < arr.length - 1 && (
-                                    <span className="text-muted-foreground text-[10px]">then</span>
-                                  )}
-                                </span>
-                              ))
-                            ) : (
-                              <kbd className="inline-flex items-center justify-center min-w-[28px] h-6 px-1.5 rounded-md bg-muted border border-border text-[11px] font-mono font-semibold shadow-sm">
-                                {s.key}
-                              </kbd>
-                            )}
+              {/* Shortcut groups — 2 column layout */}
+              <div className="px-5 py-4 max-h-[70vh] overflow-y-auto">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+                  {SHORTCUT_GROUPS.map((group) => (
+                    <div key={group.group}>
+                      <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2.5">
+                        {group.group}
+                      </p>
+                      <div className="space-y-1">
+                        {group.shortcuts.map((s) => (
+                          <div
+                            key={s.key}
+                            className="flex items-center justify-between py-1"
+                          >
+                            <span className="text-sm text-foreground/80 pr-3">{s.description}</span>
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                              {s.key.includes(" then ") ? (
+                                s.key.split(" then ").map((k, i, arr) => (
+                                  <span key={k} className="flex items-center gap-1">
+                                    <kbd className="inline-flex items-center justify-center min-w-[28px] h-6 px-1.5 rounded-md bg-muted border border-border text-[11px] font-mono font-semibold shadow-sm">
+                                      {k}
+                                    </kbd>
+                                    {i < arr.length - 1 && (
+                                      <span className="text-muted-foreground text-[10px]">then</span>
+                                    )}
+                                  </span>
+                                ))
+                              ) : (
+                                <kbd className="inline-flex items-center justify-center min-w-[28px] h-6 px-1.5 rounded-md bg-muted border border-border text-[11px] font-mono font-semibold shadow-sm">
+                                  {s.key}
+                                </kbd>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
 
-              {/* Footer hint */}
-              <div className="px-5 py-3 border-t border-border bg-muted/30">
-                <p className="text-xs text-muted-foreground text-center">
-                  Press <kbd className="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-muted border border-border text-[10px] font-mono font-semibold">?</kbd> anytime to toggle this panel
+              {/* Footer */}
+              <div className="px-5 py-3 border-t border-border bg-muted/30 flex items-center justify-between">
+                <p className="text-xs text-muted-foreground">
+                  Shortcuts are disabled while typing in any input field
                 </p>
+                <kbd className="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-muted border border-border text-[10px] font-mono font-semibold">?</kbd>
               </div>
             </div>
           </motion.div>

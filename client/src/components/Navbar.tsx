@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { ShoppingBag, Menu, X, MessageCircle, Keyboard, MessageSquarePlus, MessageSquare, Utensils } from "lucide-react";
 import { mockConversations } from "@/lib/mockData";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { currentUser } from "@/lib/mockData";
 import goatLogo from "@assets/official_logo.png";
@@ -18,6 +18,12 @@ export function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+
+  useEffect(() => {
+    function handler() { setFeedbackOpen(true); }
+    document.addEventListener("goatlist:open-feedback", handler);
+    return () => document.removeEventListener("goatlist:open-feedback", handler);
+  }, []);
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b-2 border-border bg-background">

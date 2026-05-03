@@ -10,6 +10,14 @@ export function ThemeToggle() {
 
   useEffect(() => { setMounted(true); }, []);
 
+  useEffect(() => {
+    function handler() {
+      setTheme(resolvedTheme === "dark" ? "light" : "dark");
+    }
+    document.addEventListener("goatlist:toggle-theme", handler);
+    return () => document.removeEventListener("goatlist:toggle-theme", handler);
+  }, [resolvedTheme, setTheme]);
+
   if (!mounted) {
     return (
       <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Toggle theme">
