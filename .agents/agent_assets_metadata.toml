@@ -6,3 +6,75 @@ id = "WtNjoDQqJwLiZS0j2FRFM"
 uri = "file://attached_assets/generated_images/hungry_emoji_icon.png"
 type = "image"
 title = "generated_image"
+
+[[generated]]
+id = "eyY_cwYDhffo6X9hUvocl"
+uri = "file://attached_assets/generated_images/cuisine_seafood.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "Nd1glFjjybquaDo8QhW2z"
+uri = "file://attached_assets/generated_images/cuisine_italian.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "Tq8gF7ZtYROBUZLmTLcRf"
+uri = "file://attached_assets/generated_images/cuisine_mexican.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "ilDTkQGNZq1VhulcAcg8D"
+uri = "file://attached_assets/generated_images/cuisine_chinese.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "BrhsN0jd4Jmp3Q5ur9wOd"
+uri = "file://attached_assets/generated_images/cuisine_japanese.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "9zTgRIWynxthQcEZaIX81"
+uri = "file://attached_assets/generated_images/cuisine_thai.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "CfEPscxhxkFGZxYv4bpwn"
+uri = "file://attached_assets/generated_images/cuisine_indian.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "4DArGnXhBmp1lSPs0wVzL"
+uri = "file://attached_assets/generated_images/cuisine_american.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "DWsjHwU0vKKYPGJooPl1H"
+uri = "file://attached_assets/generated_images/cuisine_bbq.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "qxNi57fk9J2INhQKhe9Pr"
+uri = "file://attached_assets/generated_images/cuisine_pizza.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "la8xeYzVYsmdDJkRrQm1D"
+uri = "file://attached_assets/generated_images/cuisine_sushi.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "67MLcsVtgu29uqlY-MQka"
+uri = "file://attached_assets/generated_images/cuisine_vegetarian.png"
+type = "image"
+title = "generated_image"

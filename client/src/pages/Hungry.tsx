@@ -1,5 +1,17 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import cuisineSeafood from "@assets/generated_images/cuisine_seafood.png";
+import cuisineItalian from "@assets/generated_images/cuisine_italian.png";
+import cuisineMexican from "@assets/generated_images/cuisine_mexican.png";
+import cuisineChinese from "@assets/generated_images/cuisine_chinese.png";
+import cuisineJapanese from "@assets/generated_images/cuisine_japanese.png";
+import cuisineThai from "@assets/generated_images/cuisine_thai.png";
+import cuisineIndian from "@assets/generated_images/cuisine_indian.png";
+import cuisineAmerican from "@assets/generated_images/cuisine_american.png";
+import cuisineBbq from "@assets/generated_images/cuisine_bbq.png";
+import cuisinePizza from "@assets/generated_images/cuisine_pizza.png";
+import cuisineSushi from "@assets/generated_images/cuisine_sushi.png";
+import cuisineVegetarian from "@assets/generated_images/cuisine_vegetarian.png";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Navbar } from "../components/Navbar";
 import { BottomNav } from "../components/BottomNav";
@@ -40,18 +52,18 @@ interface Locality {
 }
 
 const cuisineCategories = [
-  { id: "seafood", name: "Seafood", icon: "🦞", color: "bg-blue-500" },
-  { id: "italian", name: "Italian", icon: "🍝", color: "bg-red-500" },
-  { id: "mexican", name: "Mexican", icon: "🌮", color: "bg-yellow-500" },
-  { id: "chinese", name: "Chinese", icon: "🥡", color: "bg-orange-500" },
-  { id: "japanese", name: "Japanese", icon: "🍣", color: "bg-pink-500" },
-  { id: "thai", name: "Thai", icon: "🍜", color: "bg-green-500" },
-  { id: "indian", name: "Indian", icon: "🍛", color: "bg-amber-500" },
-  { id: "american", name: "American", icon: "🍔", color: "bg-blue-600" },
-  { id: "bbq", name: "BBQ", icon: "🍖", color: "bg-red-600" },
-  { id: "pizza", name: "Pizza", icon: "🍕", color: "bg-orange-600" },
-  { id: "sushi", name: "Sushi", icon: "🍱", color: "bg-indigo-500" },
-  { id: "vegetarian", name: "Vegetarian", icon: "🥗", color: "bg-green-600" },
+  { id: "seafood",    name: "Seafood",    image: cuisineSeafood,    color: "bg-blue-500" },
+  { id: "italian",   name: "Italian",    image: cuisineItalian,    color: "bg-red-500" },
+  { id: "mexican",   name: "Mexican",    image: cuisineMexican,    color: "bg-yellow-500" },
+  { id: "chinese",   name: "Chinese",    image: cuisineChinese,    color: "bg-orange-500" },
+  { id: "japanese",  name: "Japanese",   image: cuisineJapanese,   color: "bg-pink-500" },
+  { id: "thai",      name: "Thai",       image: cuisineThai,       color: "bg-green-500" },
+  { id: "indian",    name: "Indian",     image: cuisineIndian,     color: "bg-amber-500" },
+  { id: "american",  name: "American",   image: cuisineAmerican,   color: "bg-blue-600" },
+  { id: "bbq",       name: "BBQ",        image: cuisineBbq,        color: "bg-red-600" },
+  { id: "pizza",     name: "Pizza",      image: cuisinePizza,      color: "bg-orange-600" },
+  { id: "sushi",     name: "Sushi",      image: cuisineSushi,      color: "bg-indigo-500" },
+  { id: "vegetarian",name: "Vegetarian", image: cuisineVegetarian, color: "bg-green-600" },
 ];
 
 const priceTiers = [
@@ -513,7 +525,9 @@ export default function Hungry() {
                   disabled={locationStatus !== 'success'}
                   data-testid={`button-cuisine-${cuisine.id}`}
                 >
-                  <span className="text-2xl">{cuisine.icon}</span>
+                  <div className="w-12 h-12 rounded-xl overflow-hidden mb-0.5 shadow-sm">
+                    <img src={cuisine.image} alt={cuisine.name} className="w-full h-full object-cover" />
+                  </div>
                   <span className="text-xs font-medium">{cuisine.name}</span>
                 </motion.button>
               ))}
