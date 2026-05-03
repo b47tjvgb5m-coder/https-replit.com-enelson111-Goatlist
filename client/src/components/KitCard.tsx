@@ -123,13 +123,19 @@ export function KitCard({ kit }: KitCardProps) {
 
         <CardFooter className="p-4 pt-0 border-t border-border/50 mt-auto flex items-center justify-between bg-secondary/20">
           <div className="flex items-center gap-2">
-            <Avatar className="h-6 w-6">
-              <AvatarImage src={creator?.avatar || undefined} />
-              <AvatarFallback>{creator?.name?.[0] || "C"}</AvatarFallback>
-            </Avatar>
-            <span className="text-xs font-medium text-foreground/80 truncate max-w-[80px]">
-              @{creator?.handle || "creator"}
-            </span>
+            <button
+              onClick={e => { e.stopPropagation(); navigate(`/profile/${(creator?.handle || "creator").replace("@", "")}`); }}
+              className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+              data-testid={`link-creator-${creatorId}`}
+            >
+              <Avatar className="h-6 w-6">
+                <AvatarImage src={creator?.avatar || undefined} />
+                <AvatarFallback>{creator?.name?.[0] || "C"}</AvatarFallback>
+              </Avatar>
+              <span className="text-xs font-medium text-foreground/80 truncate max-w-[80px] hover:underline">
+                @{creator?.handle || "creator"}
+              </span>
+            </button>
             <button
               onClick={handleFollow}
               data-testid={`button-follow-kit-${kit.id}`}

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { User, Kit, FeedItem, kits, feedItems, currentUser, TribeMember, tribeMembersMock, currentUserTribe, TRIBE_CATEGORIES } from "@/lib/mockData";
+import { useParams, useLocation } from "wouter";
+import { User, Kit, FeedItem, kits, feedItems, currentUser, TribeMember, tribeMembersMock, currentUserTribe, TRIBE_CATEGORIES, creators } from "@/lib/mockData";
 import { useTribeMembers } from "@/lib/useTribeMembers";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { KitCard } from "@/components/KitCard";
 import { FeedCard } from "@/components/FeedCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown, CheckCircle2, ChevronRight, X, ExternalLink, Package, Info, Pencil, Check } from "lucide-react";
+import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown, CheckCircle2, ChevronRight, X, ExternalLink, Package, Info, Pencil, Check, ArrowLeft, Grid3X3, FileText, UserPlus, UserCheck } from "lucide-react";
 import profileCover from "@assets/generated_images/futuristic_abstract_profile_cover_background.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import { motion, AnimatePresence } from "framer-motion";
@@ -115,6 +116,7 @@ function DunbarPopup({ onClose }: { onClose: () => void }) {
 
 // ─── Member Detail Sheet ────────────────────────────────────────────────────
 function MemberSheet({ member, onClose, onUnfollow }: { member: TribeMember; onClose: () => void; onUnfollow: () => void }) {
+  const [, navigate] = useLocation();
   return (
     <>
       <motion.div
@@ -178,7 +180,11 @@ function MemberSheet({ member, onClose, onUnfollow }: { member: TribeMember; onC
 
           {/* Actions */}
           <div className="flex gap-2">
-            <Button className="flex-1 font-bold" data-testid={`button-view-profile-${member.id}`}>
+            <Button
+              className="flex-1 font-bold"
+              data-testid={`button-view-profile-${member.id}`}
+              onClick={() => { onClose(); navigate(`/profile/${member.handle.replace('@', '')}`); }}
+            >
               <ExternalLink className="w-4 h-4 mr-2" /> View Profile
             </Button>
             <Button
@@ -410,8 +416,206 @@ function TribeCountBadge() {
   );
 }
 
+// ─── Public Profile View ─────────────────────────────────────────────────────
+function PublicProfile({ handle }: { handle: string }) {
+  const [, navigate] = useLocation();
+  const { isFollowing, follow, unfollow } = useTribeMembers();
+  const [activeTab, setActiveTab] = useState<"posts" | "kits">("posts");
+
+  const clean = handle.replace("@", "").toLowerCase();
+
+  // Find user across all data sources
+  const tribeUser = tribeMembersMock.find(m => m.handle.replace("@", "").toLowerCase() === clean);
+  const creatorUser = [...creators].find(c => c.handle.replace("@", "").toLowerCase() === clean);
+  const isSelf = clean === (currentUser.handle.replace("@", "").toLowerCase());
+
+  // Synthesise a profile object
+  const profile = tribeUser
+    ? { name: tribeUser.name, handle: tribeUser.handle, avatar: tribeUser.avatar, bio: tribeUser.bio, followers: tribeUser.followersCount, kitsCount: tribeUser.kitsCount, specialty: tribeUser.specialty, isVerified: tribeUser.isVerified ?? false, id: tribeUser.id }
+    : creatorUser
+    ? { name: creatorUser.name, handle: creatorUser.handle, avatar: creatorUser.avatar, bio: "Creator on Goatlist.", followers: "—", kitsCount: 0, specialty: "Creator", isVerified: false, id: creatorUser.id }
+    : null;
+
+  // Posts authored by this user
+  const userPosts = feedItems.filter(f => {
+    const fHandle = (f.author?.handle || "").replace("@", "").toLowerCase();
+    return fHandle === clean;
+  });
+
+  // Kits created by this user
+  const userKits = kits.filter(k => {
+    const kHandle = (k.creator?.handle || "").replace("@", "").toLowerCase();
+    return kHandle === clean;
+  });
+
+  const following = tribeUser ? isFollowing(tribeUser.id) : false;
+
+  function handleFollow() {
+    if (!tribeUser) return;
+    if (following) {
+      unfollow(tribeUser.id);
+    } else {
+      follow({ id: tribeUser.id, name: tribeUser.name, handle: tribeUser.handle, avatar: tribeUser.avatar, specialty: tribeUser.specialty, bio: tribeUser.bio, kitsCount: tribeUser.kitsCount, followersCount: tribeUser.followersCount });
+    }
+  }
+
+  if (!profile) {
+    return (
+      <div className="min-h-screen bg-background font-sans text-foreground">
+        <Navbar />
+        <div className="container mx-auto px-4 py-24 text-center">
+          <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center mx-auto mb-4">
+            <Users className="w-8 h-8 text-muted-foreground" />
+          </div>
+          <h2 className="font-heading font-bold text-2xl mb-2">Profile not found</h2>
+          <p className="text-muted-foreground mb-6">@{handle} doesn't exist yet on Goatlist.</p>
+          <Button onClick={() => navigate(-1 as any)}>
+            <ArrowLeft className="w-4 h-4 mr-2" /> Go back
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background font-sans text-foreground">
+      <Navbar />
+
+      {/* Cover */}
+      <div className="h-40 md:h-52 w-full relative overflow-hidden">
+        <img src={profileCover} alt="Cover" className="w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/80" />
+        <button
+          onClick={() => navigate(-1 as any)}
+          className="absolute top-4 left-4 bg-black/40 backdrop-blur hover:bg-black/60 text-white rounded-full p-2 transition-colors"
+          data-testid="button-back-public-profile"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+      </div>
+
+      <main className="container mx-auto px-4 relative -mt-16 mb-24 max-w-2xl">
+        {/* Header */}
+        <div className="flex items-end gap-4 mb-6">
+          <div className="h-28 w-28 rounded-full border-4 border-background overflow-hidden bg-secondary flex-shrink-0">
+            <Avatar className="h-full w-full">
+              <AvatarImage src={profile.avatar} />
+              <AvatarFallback>{profile.name[0]}</AvatarFallback>
+            </Avatar>
+          </div>
+
+          <div className="flex-1 pb-1 min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h1 className="font-heading font-bold text-2xl leading-tight">{profile.name}</h1>
+              {profile.isVerified && <CheckCircle2 className="w-5 h-5 text-blue-500 flex-shrink-0" />}
+            </div>
+            <p className="text-muted-foreground text-sm">{profile.handle.startsWith("@") ? profile.handle : `@${profile.handle}`}</p>
+            {profile.specialty && (
+              <span className={`inline-block mt-1 text-xs font-semibold px-2 py-0.5 rounded-full ${specialtyColor(profile.specialty)}`}>
+                {profile.specialty}
+              </span>
+            )}
+          </div>
+
+          {!isSelf && (
+            <div className="flex-shrink-0 pb-1">
+              <button
+                onClick={handleFollow}
+                data-testid={`button-follow-public-${profile.id}`}
+                className={`flex items-center gap-1.5 text-sm font-bold px-4 py-2 rounded-full border-2 transition-all ${
+                  following
+                    ? "border-primary/30 text-primary bg-primary/5"
+                    : "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
+                }`}
+              >
+                {following ? <><UserCheck className="w-4 h-4" /> Following</> : <><UserPlus className="w-4 h-4" /> Follow</>}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Bio */}
+        {profile.bio && (
+          <p className="text-sm text-muted-foreground mb-5 leading-relaxed">{profile.bio}</p>
+        )}
+
+        {/* Stats */}
+        <div className="flex gap-6 bg-card border border-border p-4 rounded-xl shadow-sm mb-6">
+          <div className="text-center flex-1">
+            <div className="font-heading font-bold text-xl">{profile.followers}</div>
+            <div className="text-xs text-muted-foreground uppercase tracking-wider">Followers</div>
+          </div>
+          <div className="w-px bg-border" />
+          <div className="text-center flex-1">
+            <div className="font-heading font-bold text-xl">{profile.kitsCount || userKits.length}</div>
+            <div className="text-xs text-muted-foreground uppercase tracking-wider">Kits</div>
+          </div>
+          <div className="w-px bg-border" />
+          <div className="text-center flex-1">
+            <div className="font-heading font-bold text-xl">{userPosts.length || "—"}</div>
+            <div className="text-xs text-muted-foreground uppercase tracking-wider">Posts</div>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex border-b border-border mb-6">
+          <button
+            onClick={() => setActiveTab("posts")}
+            className={`flex items-center gap-2 px-5 py-3 font-heading font-bold text-sm border-b-2 transition-colors ${activeTab === "posts" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            data-testid="tab-public-posts"
+          >
+            <FileText className="w-4 h-4" /> Posts & Ranks
+          </button>
+          <button
+            onClick={() => setActiveTab("kits")}
+            className={`flex items-center gap-2 px-5 py-3 font-heading font-bold text-sm border-b-2 transition-colors ${activeTab === "kits" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            data-testid="tab-public-kits"
+          >
+            <Grid3X3 className="w-4 h-4" /> Kits
+          </button>
+        </div>
+
+        {/* Posts tab */}
+        {activeTab === "posts" && (
+          <div>
+            {userPosts.length > 0 ? (
+              userPosts.map(item => <FeedCard key={item.id} item={item} />)
+            ) : (
+              <div className="text-center py-16 text-muted-foreground">
+                <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                <p className="font-semibold">No posts yet</p>
+                <p className="text-sm mt-1">{profile.name} hasn't shared anything here yet.</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Kits tab */}
+        {activeTab === "kits" && (
+          <div>
+            {userKits.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                {userKits.map(kit => <KitCard key={kit.id} kit={kit} />)}
+              </div>
+            ) : (
+              <div className="text-center py-16 text-muted-foreground">
+                <Package className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                <p className="font-semibold">No kits yet</p>
+                <p className="text-sm mt-1">{profile.name} hasn't created any kits yet.</p>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
 // ─── Profile Page ────────────────────────────────────────────────────────────
 export default function Profile() {
+  const params = useParams<{ handle?: string }>();
+  if (params.handle) return <PublicProfile handle={params.handle} />;
+
   const userKits = kits;
   const userPosts = feedItems;
 

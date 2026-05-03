@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Heart, MessageCircle, MoreHorizontal, Globe, Send, ThumbsUp, UserPlus, UserCheck } from "lucide-react";
@@ -33,6 +34,7 @@ interface FeedCardProps {
 }
 
 export function FeedCard({ item }: FeedCardProps) {
+  const [, navigate] = useLocation();
   const { data: linkedKit } = useKit(item.linkedKitId || "", { enabled: !!item.linkedKitId });
   const { data: linkedRank } = useGoatRank(item.linkedRankId || "", { enabled: !!item.linkedRankId });
   const [liked, setLiked] = useState(false);
@@ -92,15 +94,25 @@ export function FeedCard({ item }: FeedCardProps) {
       {/* Header */}
       <div className="p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Avatar className="cursor-pointer">
-            <AvatarImage src={item.author?.avatar || undefined} />
-            <AvatarFallback>{item.author?.name?.[0] || 'U'}</AvatarFallback>
-          </Avatar>
+          <button
+            onClick={() => navigate(`/profile/${(item.author?.handle || 'user').replace('@', '')}`)}
+            data-testid={`link-author-avatar-${item.id}`}
+            className="flex-shrink-0"
+          >
+            <Avatar className="cursor-pointer hover:opacity-80 transition-opacity">
+              <AvatarImage src={item.author?.avatar || undefined} />
+              <AvatarFallback>{item.author?.name?.[0] || 'U'}</AvatarFallback>
+            </Avatar>
+          </button>
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-sm hover:underline cursor-pointer">
+              <button
+                onClick={() => navigate(`/profile/${(item.author?.handle || 'user').replace('@', '')}`)}
+                className="font-bold text-sm hover:underline cursor-pointer text-left"
+                data-testid={`link-author-name-${item.id}`}
+              >
                 {item.author?.name || 'User'}
-              </span>
+              </button>
               {item.category && CATEGORY_STYLES[item.category] && (
                 <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full leading-none ${CATEGORY_STYLES[item.category].color}`}>
                   {CATEGORY_STYLES[item.category].label}

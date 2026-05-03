@@ -114,6 +114,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home}/>
       <Route path="/profile" component={Profile}/>
+      <Route path="/profile/:handle" component={Profile}/>
       <Route path="/kits" component={Kits} />
       <Route path="/kit/:id" component={KitDetail} />
       <Route path="/lists" component={MyGoatlist} />
