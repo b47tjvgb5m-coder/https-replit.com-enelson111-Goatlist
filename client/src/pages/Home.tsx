@@ -53,6 +53,7 @@ import { battles, BATTLE_CATEGORIES, totalVotes, KNOWN_LOCATIONS } from "@/data/
 import { useUserLocation } from "@/lib/useUserLocation";
 import { GoatNowContent } from "@/pages/GoatNow";
 import { Tv } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 type Tab = "feed" | "kits" | "battles" | "goatnow";
 
@@ -74,9 +75,20 @@ export default function Home() {
   const { location: userLocation, loading: locationLoading, error: locationError, requestLocation, setManualLocation } = useUserLocation();
   const { data: kits, isLoading: kitsLoading } = useKits();
   const { data: feed, isLoading: feedLoading } = usePersonalizedFeed(currentUser?.id);
+  const { toast } = useToast();
   const streak = useStreak();
   const daily = useDailyChallenge();
   const activityUnread = useActivityUnread();
+
+  function handleDailyVote() {
+    daily.markVoted();
+    const bonus = daily.isEarlyWindow ? 10 : 0;
+    const base = 15;
+    toast({
+      title: `⚡ Daily Challenge voted!`,
+      description: `+${base + bonus} REKO earned${bonus > 0 ? " (early voter bonus included)" : ""}. Come back tomorrow for a new challenge.`,
+    });
+  }
 
   const localBattles = userLocation ? battles.filter((b) => b.location?.slug === userLocation.slug) : [];
 
@@ -393,6 +405,51 @@ export default function Home() {
           {/* ═══ GoatRanks Tab ═══ */}
           {activeTab === "battles" && (
             <div className="max-w-2xl mx-auto px-4 py-4">
+
+              {/* ── REKO Streak Banner ── */}
+              {streak > 0 && (
+                <div className="flex items-center gap-3 bg-gradient-to-r from-orange-500/10 via-amber-500/8 to-orange-500/5 border border-orange-500/25 rounded-2xl px-4 py-3 mb-4">
+                  {/* Flame + count */}
+                  <div className="flex flex-col items-center justify-center bg-orange-500/15 rounded-xl w-14 h-14 flex-shrink-0">
+                    <Flame className="w-6 h-6 text-orange-500" />
+                    <span className="text-lg font-black text-orange-500 leading-none tabular-nums">{streak}</span>
+                  </div>
+                  {/* Text */}
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-sm text-foreground">
+                      {streak === 1 ? "Day 1 — great start!" : `${streak}-Day Streak 🔥`}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {streak < 3  && "Come back tomorrow to hit a 3-day streak and earn +15 bonus REKO."}
+                      {streak >= 3  && streak < 7  && `${7 - streak} more day${7 - streak > 1 ? "s" : ""} to hit a 7-day streak milestone.`}
+                      {streak >= 7  && streak < 14 && `${14 - streak} more day${14 - streak > 1 ? "s" : ""} to unlock the 14-day streak reward.`}
+                      {streak >= 14 && streak < 30 && `${30 - streak} more day${30 - streak > 1 ? "s" : ""} to legendary 30-day status.`}
+                      {streak >= 30 && "Legendary! You're in the top 1% of consistent Goatlisters."}
+                    </p>
+                  </div>
+                  {/* Progress to next milestone */}
+                  {(() => {
+                    const next = streak < 3 ? 3 : streak < 7 ? 7 : streak < 14 ? 14 : streak < 30 ? 30 : 30;
+                    const prev = streak < 3 ? 0 : streak < 7 ? 3 : streak < 14 ? 7 : 14;
+                    const pct = streak >= 30 ? 100 : Math.round(((streak - prev) / (next - prev)) * 100);
+                    return (
+                      <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                        <span className="text-[10px] font-bold text-orange-500 uppercase tracking-wide">
+                          {streak >= 30 ? "Max" : `→ Day ${next}`}
+                        </span>
+                        <div className="w-16 h-2 bg-orange-500/15 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-orange-400 to-amber-400 rounded-full transition-all"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <span className="text-[10px] text-muted-foreground tabular-nums">{pct}%</span>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
               {/* Header */}
               <div className="flex items-center justify-between mb-5">
                 <div>
@@ -498,7 +555,7 @@ export default function Home() {
                     handle: "@goatlist",
                   }}
                   options={daily.challenge.options.map(o => ({ ...o }))}
-                  onVote={() => daily.markVoted()}
+                  onVote={() => handleDailyVote()}
                 />
               </div>
 
