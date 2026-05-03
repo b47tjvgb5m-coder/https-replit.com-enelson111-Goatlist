@@ -205,7 +205,7 @@ export function CreateDialog() {
             <h2 className="text-2xl font-heading font-bold text-white flex items-center gap-2">
               Creator Studio <Sparkles className="w-5 h-5 text-yellow-400" />
             </h2>
-            <p className="text-white/80 text-sm">Share your taste, earn REKO.</p>
+            <p className="text-white/80 text-sm">Show us what you got</p>
           </div>
         </div>
 
