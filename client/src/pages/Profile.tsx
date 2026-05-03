@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { KitCard } from "@/components/KitCard";
 import { FeedCard } from "@/components/FeedCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown, CheckCircle2, ChevronRight, X, ExternalLink, Package, Info, Pencil, Check, ArrowLeft, Grid3X3, FileText, UserPlus, UserCheck, Sparkles, Loader2, PlusCircle, Lock, Globe } from "lucide-react";
+import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown, CheckCircle2, ChevronRight, X, ExternalLink, Package, Info, Pencil, Check, ArrowLeft, Grid3X3, FileText, UserPlus, UserCheck, Sparkles, Loader2, PlusCircle, Lock, Globe, Star, Video, Zap, CalendarDays, MessageSquareDot, ChevronRight as ChevronRightIcon, BadgeCheck } from "lucide-react";
 import profileCover from "@assets/generated_images/futuristic_abstract_profile_cover_background.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import { motion, AnimatePresence } from "framer-motion";
@@ -200,6 +200,104 @@ function MemberSheet({ member, onClose, onUnfollow }: { member: TribeMember; onC
               Unfollow
             </Button>
           </div>
+        </div>
+      </motion.div>
+    </>
+  );
+}
+
+// ─── Goatlist+ Modal ─────────────────────────────────────────────────────────
+const PLUS_BENEFITS = [
+  { icon: Star,             label: "Exclusive Creator Picks",    desc: "Access curated recs from top verified creators" },
+  { icon: Video,            label: "Live Events & IRL Meetups",  desc: "Monthly livestreams and creator pop-up events" },
+  { icon: Zap,              label: "Kit Drop Priority Access",   desc: "First in line for limited custom Kit drops" },
+  { icon: MessageSquareDot, label: "Priority Chats & AMAs",      desc: "Jump the queue in AI influencer & creator AMAs" },
+  { icon: CalendarDays,     label: "Members-Only Calendar",      desc: "Exclusive schedule of upcoming Goatlist events" },
+];
+
+function GoatlistPlusModal({ onClose, onSubscribe, isMember }: { onClose: () => void; onSubscribe: () => void; isMember: boolean }) {
+  return (
+    <>
+      <motion.div
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <motion.div
+        initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
+        transition={{ type: "spring", stiffness: 340, damping: 36 }}
+        className="fixed bottom-0 left-0 right-0 z-50 bg-background rounded-t-3xl border-t border-border shadow-2xl max-w-lg mx-auto max-h-[92vh] flex flex-col overflow-hidden"
+      >
+        {/* Drag handle */}
+        <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
+          <div className="w-10 h-1 rounded-full bg-border" />
+        </div>
+
+        {/* Hero gradient header */}
+        <div className="relative flex-shrink-0 mx-4 mt-2 mb-5 rounded-2xl overflow-hidden bg-gradient-to-br from-amber-500 via-orange-500 to-yellow-400 p-6 text-white shadow-lg">
+          <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "radial-gradient(circle at 80% 20%, white 0%, transparent 50%)" }} />
+          <button onClick={onClose} className="absolute top-3 right-3 w-7 h-7 rounded-full bg-black/20 flex items-center justify-center hover:bg-black/30 transition-colors" data-testid="button-close-plus-modal">
+            <X className="w-3.5 h-3.5" />
+          </button>
+          <div className="flex items-center gap-2 mb-3">
+            <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
+              <Star className="w-5 h-5 text-white fill-white" />
+            </div>
+            <div>
+              <div className="font-heading font-black text-xl leading-tight tracking-tight">Goatlist+</div>
+              <div className="text-white/80 text-xs">Premium membership</div>
+            </div>
+          </div>
+          {isMember ? (
+            <div className="flex items-center gap-2 bg-white/20 rounded-xl px-3 py-2 w-fit">
+              <BadgeCheck className="w-4 h-4 text-white" />
+              <span className="font-bold text-sm">Active Member</span>
+            </div>
+          ) : (
+            <div>
+              <div className="font-heading font-black text-4xl leading-none mb-1">$9.99<span className="text-xl font-semibold text-white/80">/year</span></div>
+              <div className="text-white/70 text-xs">Less than $1 a month · Cancel anytime</div>
+            </div>
+          )}
+        </div>
+
+        {/* Benefits list */}
+        <div className="overflow-y-auto flex-1 px-4">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">What you unlock</p>
+          <div className="space-y-3 mb-6">
+            {PLUS_BENEFITS.map(({ icon: Icon, label, desc }) => (
+              <div key={label} className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Icon className="w-4.5 h-4.5 text-amber-500" />
+                </div>
+                <div>
+                  <div className="font-semibold text-sm">{label}</div>
+                  <div className="text-xs text-muted-foreground">{desc}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* CTA */}
+        <div className="flex-shrink-0 px-4 pb-8 pt-3 border-t border-border bg-background">
+          {isMember ? (
+            <div className="text-center">
+              <p className="text-sm text-muted-foreground mb-3">Your Goatlist+ membership is <span className="text-green-500 font-semibold">active</span> · Renews Jan 2027</p>
+              <Button variant="outline" className="w-full rounded-xl" onClick={onClose} data-testid="button-manage-plus">Manage Membership</Button>
+            </div>
+          ) : (
+            <>
+              <Button
+                className="w-full rounded-xl font-bold text-base py-6 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white border-0 shadow-md shadow-amber-500/30"
+                onClick={onSubscribe}
+                data-testid="button-subscribe-plus"
+              >
+                <Star className="w-4 h-4 mr-2 fill-white" /> Unlock Goatlist+ — $9.99/yr
+              </Button>
+              <p className="text-center text-xs text-muted-foreground mt-2">Secure payment · Cancel anytime</p>
+            </>
+          )}
         </div>
       </motion.div>
     </>
@@ -764,6 +862,8 @@ export default function Profile() {
   const [followListOpen, setFollowListOpen] = useState<"followers" | "following" | null>(null);
   const [followersPrivate, setFollowersPrivate] = useState(() => localStorage.getItem("goatlist_followers_private") === "true");
   const [followingPrivate, setFollowingPrivate] = useState(() => localStorage.getItem("goatlist_following_private") === "true");
+  const [plusModalOpen, setPlusModalOpen] = useState(false);
+  const [isPlusMember, setIsPlusMember] = useState(() => localStorage.getItem("goatlist_plus_member") === "true");
 
   if (params.handle) return <PublicProfile handle={params.handle} />;
 
@@ -874,6 +974,41 @@ export default function Profile() {
             </div>
           </div>
         </div>
+
+        {/* Goatlist+ Banner */}
+        <motion.button
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => setPlusModalOpen(true)}
+          className={`w-full flex items-center justify-between rounded-2xl px-5 py-4 mb-6 shadow-sm border transition-colors ${
+            isPlusMember
+              ? "bg-gradient-to-r from-amber-500/10 to-orange-500/5 border-amber-400/30 hover:border-amber-400/50"
+              : "bg-gradient-to-r from-amber-500/10 via-orange-400/10 to-yellow-400/10 border-amber-400/25 hover:border-amber-400/45"
+          }`}
+          data-testid="banner-goatlist-plus"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center shadow-sm shadow-amber-500/30 flex-shrink-0">
+              <Star className="w-5 h-5 text-white fill-white" />
+            </div>
+            <div className="text-left">
+              <div className="flex items-center gap-1.5">
+                <span className="font-heading font-bold text-sm">Goatlist+</span>
+                {isPlusMember && (
+                  <span className="flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 border border-amber-400/30">
+                    <BadgeCheck className="w-3 h-3" /> Active
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {isPlusMember
+                  ? "Exclusive picks · Live events · Priority AMAs"
+                  : "Unlock exclusive drops, events & priority access · $9.99/yr"}
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-amber-500/60 flex-shrink-0" />
+        </motion.button>
 
         {/* Tabs */}
         <Tabs defaultValue="studio" className="w-full">
@@ -1040,6 +1175,20 @@ export default function Profile() {
               isPrivate={followListOpen === "followers" ? followersPrivate : followingPrivate}
               onTogglePrivacy={followListOpen === "followers" ? toggleFollowersPrivacy : toggleFollowingPrivacy}
               onClose={() => setFollowListOpen(null)}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {plusModalOpen && (
+            <GoatlistPlusModal
+              isMember={isPlusMember}
+              onClose={() => setPlusModalOpen(false)}
+              onSubscribe={() => {
+                setIsPlusMember(true);
+                localStorage.setItem("goatlist_plus_member", "true");
+                setPlusModalOpen(false);
+              }}
             />
           )}
         </AnimatePresence>
