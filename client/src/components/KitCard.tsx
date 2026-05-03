@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Heart, Package, UserPlus, UserCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { ShareButton } from "./ShareButton";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import { useTribeMembers } from "@/lib/useTribeMembers";
@@ -89,6 +89,27 @@ export function KitCard({ kit }: KitCardProps) {
               <img src={rekoIcon} className="w-3 h-3" />
               +{totalReko * 2}
             </div>
+          )}
+          {/* Creator avatar overlay — bottom left */}
+          {creator && (
+            <Link
+              href={`/profile/${(creator.handle || "creator").replace("@", "")}`}
+              onClick={e => e.stopPropagation()}
+              className="absolute bottom-2 left-2 flex items-center gap-1.5 group/creator"
+              data-testid={`link-creator-avatar-${kit.id}`}
+            >
+              <div className="ring-2 ring-white dark:ring-black/60 rounded-full shadow-md group-hover/creator:ring-primary transition-all">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={creator.avatar || undefined} />
+                  <AvatarFallback className="text-xs font-bold bg-primary text-white">
+                    {(creator.name || creator.handle || "?")[0].toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+              </div>
+              <span className="text-[10px] font-semibold text-white drop-shadow bg-black/40 backdrop-blur-sm px-1.5 py-0.5 rounded-full opacity-0 group-hover/creator:opacity-100 transition-opacity whitespace-nowrap">
+                @{(creator.handle || "creator").replace("@", "")}
+              </span>
+            </Link>
           )}
         </div>
 
