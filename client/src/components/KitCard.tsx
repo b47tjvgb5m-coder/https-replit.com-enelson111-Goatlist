@@ -118,6 +118,25 @@ export function KitCard({ kit }: KitCardProps) {
             <h3 className="font-heading font-bold text-base leading-tight group-hover:text-primary transition-colors truncate">
               {kit.title}
             </h3>
+            {/* Creator — directly under title */}
+            {creator && (
+              <Link
+                href={`/profile/${(creator.handle || "creator").replace("@", "")}`}
+                onClick={e => e.stopPropagation()}
+                className="flex items-center gap-1.5 mt-1.5 group/creatortitle w-fit"
+                data-testid={`link-creator-title-${kit.id}`}
+              >
+                <Avatar className="h-5 w-5 ring-1 ring-border">
+                  <AvatarImage src={creator.avatar || undefined} />
+                  <AvatarFallback className="text-[9px] font-bold bg-primary/10 text-primary">
+                    {(creator.name || creator.handle || "?")[0].toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="text-[11px] font-medium text-muted-foreground group-hover/creatortitle:text-primary group-hover/creatortitle:underline transition-colors">
+                  @{(creator.handle || "creator").replace("@", "")}
+                </span>
+              </Link>
+            )}
             <div className="flex flex-wrap gap-1 mt-1.5">
               {kit.category && (
                 <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-primary/10 text-primary">
@@ -140,35 +159,20 @@ export function KitCard({ kit }: KitCardProps) {
         </CardContent>
 
         <CardFooter className="p-4 pt-0 border-t border-border/50 mt-auto flex items-center justify-between bg-secondary/20">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={e => { e.stopPropagation(); navigate(`/profile/${(creator?.handle || "creator").replace("@", "")}`); }}
-              className="flex items-center gap-2 hover:opacity-80 transition-opacity"
-              data-testid={`link-creator-${creatorId}`}
-            >
-              <Avatar className="h-6 w-6">
-                <AvatarImage src={creator?.avatar || undefined} />
-                <AvatarFallback>{creator?.name?.[0] || "C"}</AvatarFallback>
-              </Avatar>
-              <span className="text-xs font-medium text-foreground/80 truncate max-w-[80px] hover:underline">
-                @{creator?.handle || "creator"}
-              </span>
-            </button>
-            <button
-              onClick={handleFollow}
-              data-testid={`button-follow-kit-${kit.id}`}
-              className={`flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border transition-all ${
-                following
-                  ? "border-primary/30 text-primary bg-primary/5"
-                  : "border-border text-muted-foreground hover:border-primary hover:text-primary"
-              }`}
-            >
-              {following
-                ? <><UserCheck className="w-2.5 h-2.5" /> Following</>
-                : <><UserPlus className="w-2.5 h-2.5" /> Follow</>
-              }
-            </button>
-          </div>
+          <button
+            onClick={handleFollow}
+            data-testid={`button-follow-kit-${kit.id}`}
+            className={`flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border transition-all ${
+              following
+                ? "border-primary/30 text-primary bg-primary/5"
+                : "border-border text-muted-foreground hover:border-primary hover:text-primary"
+            }`}
+          >
+            {following
+              ? <><UserCheck className="w-2.5 h-2.5" /> Following</>
+              : <><UserPlus className="w-2.5 h-2.5" /> Follow</>
+            }
+          </button>
 
           <div className="flex items-center gap-2 text-muted-foreground" onClick={e => e.stopPropagation()}>
             {totalCents > 0 && (
