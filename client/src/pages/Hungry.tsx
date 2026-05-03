@@ -140,6 +140,7 @@ export default function Hungry() {
   const [locationStatus, setLocationStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [locationError, setLocationError] = useState<string | null>(null);
   const [locationLabel, setLocationLabel] = useState<string | null>(null);
+  const [locationPermDenied, setLocationPermDenied] = useState(false);
   const [selectedCuisine, setSelectedCuisine] = useState<string | null>(null);
   const [selectedPrice, setSelectedPrice] = useState<string | null>(null);
   const [selectedRadius, setSelectedRadius] = useState<number | null>(null);
@@ -186,13 +187,38 @@ export default function Hungry() {
   }, [userLocation, selectedCuisine, selectedPrice, selectedRadius]);
 
   const requestLocation = async () => {
+    // If already permanently denied, prompt user to check settings
+    if (locationPermDenied) {
+      setLocationError("Location blocked in your browser. To enable, open your browser's site settings and allow location for this page, then tap Use GPS again.");
+      setLocationStatus('error');
+      setShowCityPicker(true);
+      return;
+    }
+
     setLocationStatus('loading');
     setLocationError(null);
 
     if (!navigator.geolocation) {
       setLocationStatus('error');
-      setLocationError("Geolocation is not supported by your browser");
+      setLocationError("Geolocation is not supported by your browser. Please select a city below.");
+      setShowCityPicker(true);
       return;
+    }
+
+    // Check permissions API first if available (prevents silent failures in deployed apps)
+    if (navigator.permissions) {
+      try {
+        const result = await navigator.permissions.query({ name: 'geolocation' });
+        if (result.state === 'denied') {
+          setLocationPermDenied(true);
+          setLocationStatus('error');
+          setLocationError("Location access is blocked. Open your browser's site settings to allow it, then tap Use GPS.");
+          setShowCityPicker(true);
+          return;
+        }
+      } catch {
+        // permissions API not available, fall through to getCurrentPosition
+      }
     }
 
     navigator.geolocation.getCurrentPosition(
@@ -201,6 +227,7 @@ export default function Hungry() {
         const lng = position.coords.longitude;
         setUserLocation({ lat, lng });
         setLocationStatus('success');
+        setLocationPermDenied(false);
         setShowCityPicker(false);
         setSelectedLocality(null);
         // Reverse geocode to get human-readable town/state/zip
@@ -221,15 +248,22 @@ export default function Hungry() {
         }
       },
       (error) => {
-        console.error("Geolocation error:", error);
+        console.error("Geolocation error:", error.code, error.message);
         setLocationStatus('error');
-        setLocationError(
-          error.code === 1
-            ? "Location access denied. Select a city below instead."
-            : "Unable to get your location. Select a city below."
-        );
+        if (error.code === 1) {
+          // PERMISSION_DENIED — won't auto-prompt again
+          setLocationPermDenied(true);
+          setLocationError("Location access was denied. You can allow it in your browser's site settings, or pick a city below.");
+        } else if (error.code === 2) {
+          // POSITION_UNAVAILABLE
+          setLocationError("Your location couldn't be determined right now. Try again or pick a city.");
+        } else {
+          // TIMEOUT or other
+          setLocationError("Location timed out. Check your connection and try again, or pick a city.");
+        }
+        setShowCityPicker(true);
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 }
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
     );
   };
 
