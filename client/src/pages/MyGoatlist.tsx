@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Navbar } from "@/components/Navbar";
 import { BottomNav } from "@/components/BottomNav";
@@ -152,8 +152,36 @@ export default function MyGoatlistPage() {
   }
 
   const [showCreateKit, setShowCreateKit] = useState(false);
+  const [activeTab, setActiveTab] = useState("kits");
+
+  const TUTORIAL_KEY = "goatlist_kit_tutorial_seen_v1";
+
+  const markTutorialSeen = () => {
+    try { localStorage.setItem(TUTORIAL_KEY, "1"); } catch {}
+  };
+
   const openTutorial = () => setShowTutorial(true);
-  const handleStartBuilding = () => setShowCreateKit(true);
+
+  const handleCloseTutorial = () => {
+    markTutorialSeen();
+    setShowTutorial(false);
+  };
+
+  const handleStartBuilding = () => {
+    markTutorialSeen();
+    setShowCreateKit(true);
+  };
+
+  // Auto-show tutorial once for first-time visitors on the Kits tab
+  useEffect(() => {
+    try {
+      const seen = localStorage.getItem(TUTORIAL_KEY);
+      if (!seen) {
+        const timer = setTimeout(() => setShowTutorial(true), 700);
+        return () => clearTimeout(timer);
+      }
+    } catch {}
+  }, []);
 
   const { data: myKits = [], isLoading: kitsLoading } = useQuery<any[]>({
     queryKey: [`/api/users/${currentUser.id}/kits`],
@@ -193,7 +221,7 @@ export default function MyGoatlistPage() {
           {/* Tutorial modal */}
           <KitTutorialModal
             open={showTutorial}
-            onClose={() => setShowTutorial(false)}
+            onClose={handleCloseTutorial}
             onStartBuilding={handleStartBuilding}
           />
 
