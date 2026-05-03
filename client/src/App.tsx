@@ -21,6 +21,7 @@ import Whitepaper from "@/pages/Whitepaper";
 import Deck from "@/pages/Deck";
 import RanksLocation from "@/pages/RanksLocation";
 import ActivityFeed from "@/pages/ActivityFeed";
+import InfluencerProfile from "@/pages/InfluencerProfile";
 import { KeyboardShortcutsModal } from "@/components/KeyboardShortcutsModal";
 import { WelcomeModal } from "@/components/WelcomeModal";
 import { TribeAssignSheet } from "@/components/TribeAssignSheet";
@@ -183,6 +184,7 @@ function Router() {
       <Route path="/ranks/:locationSlug/:category" component={RanksLocation} />
       <Route path="/ranks/:locationSlug" component={RanksLocation} />
       <Route path="/activity" component={ActivityFeed} />
+      <Route path="/creator/:handle" component={InfluencerProfile} />
       <Route component={NotFound} />
     </Switch>
   );

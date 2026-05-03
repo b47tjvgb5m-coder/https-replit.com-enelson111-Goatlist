@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useRoute, useLocation } from "wouter";
+import { useRoute, useLocation, Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Navbar } from "../components/Navbar";
@@ -573,36 +573,42 @@ export default function Chat() {
                     <Card className="overflow-hidden hover:border-primary/40 transition-all">
                       <CardContent className="p-4">
                         <div className="flex gap-4">
-                          <div className="relative flex-shrink-0">
-                            <Avatar className="w-16 h-16">
-                              <AvatarImage src={influencer.avatar || undefined} />
-                              <AvatarFallback className="text-lg">{influencer.name[0]}</AvatarFallback>
-                            </Avatar>
-                            <div
-                              className={`absolute -bottom-1 -right-1 w-6 h-6 rounded-full ${typeColors[influencer.type]} flex items-center justify-center ring-2 ring-background`}
-                            >
-                              <TypeIcon className="w-3.5 h-3.5 text-white" />
+                          <Link
+                            href={`/creator/${influencer.handle}`}
+                            className="flex gap-4 flex-1 min-w-0 hover:opacity-90 transition-opacity"
+                            data-testid={`link-inf-profile-${influencer.handle}`}
+                          >
+                            <div className="relative flex-shrink-0">
+                              <Avatar className="w-16 h-16">
+                                <AvatarImage src={influencer.avatar || undefined} />
+                                <AvatarFallback className="text-lg">{influencer.name[0]}</AvatarFallback>
+                              </Avatar>
+                              <div
+                                className={`absolute -bottom-1 -right-1 w-6 h-6 rounded-full ${typeColors[influencer.type]} flex items-center justify-center ring-2 ring-background`}
+                              >
+                                <TypeIcon className="w-3.5 h-3.5 text-white" />
+                              </div>
                             </div>
-                          </div>
 
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
-                              <h3 className="font-semibold">{influencer.name}</h3>
-                              <Badge variant="secondary" className="text-xs">
-                                {typeLabels[influencer.type]}
-                              </Badge>
-                            </div>
-                            <p className="text-sm text-muted-foreground">@{influencer.handle}</p>
-                            <p className="text-sm mt-2 line-clamp-2">{influencer.bio}</p>
-
-                            <div className="flex flex-wrap gap-1 mt-2">
-                              {influencer.expertise?.slice(0, 3).map((exp) => (
-                                <Badge key={exp} variant="outline" className="text-xs">
-                                  {exp}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <h3 className="font-semibold">{influencer.name}</h3>
+                                <Badge variant="secondary" className="text-xs">
+                                  {typeLabels[influencer.type]}
                                 </Badge>
-                              ))}
+                              </div>
+                              <p className="text-sm text-muted-foreground">@{influencer.handle}</p>
+                              <p className="text-sm mt-2 line-clamp-2">{influencer.bio}</p>
+
+                              <div className="flex flex-wrap gap-1 mt-2">
+                                {influencer.expertise?.slice(0, 3).map((exp) => (
+                                  <Badge key={exp} variant="outline" className="text-xs">
+                                    {exp}
+                                  </Badge>
+                                ))}
+                              </div>
                             </div>
-                          </div>
+                          </Link>
 
                           {/* Action buttons */}
                           <div className="flex-shrink-0 flex flex-col gap-2">

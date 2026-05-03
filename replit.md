@@ -33,6 +33,7 @@ Preferred communication style: Simple, everyday language.
     - **Challenge-Based GoatRanks**: "Challenge of the Week" featured battle card appears at the top of the GoatRanks tab, attributed to a virtual influencer via the `influencerChallenge` prop on `GoatBattle`.
     - **Kit Co-Sign Flow**: Co-Signs section on every KitDetail page. Users write a 280-char vouch, persisted to localStorage per kit. Co-sign feed shows author avatars, timestamps, and Co-Signed badge. Earns +5 REKO.
     - **Tribe Leaderboard per Influencer**: Expandable "Top Fans" section on every influencer card in `/chat`. Shows top 5 superfans with gold/silver/bronze medals, point totals, and a points breakdown label.
+    - **Virtual Influencer Profile Pages**: Dedicated profile page at `/creator/:handle` for every virtual influencer. Shows gradient hero with avatar/name/type badge, bio, expertise tags, stats (Tribe, Chats, REKO Given, Kits), and three tabs — Kits (featured product collections), GoatRanks (hosted battles), and Tribe (leaderboard). Sticky CTA bar with Chat and Ask buttons. Avatar + name on `/chat` influencer cards are clickable links to the profile. GoatBattle challenge attribution badge also links to the influencer's profile.
     - **Personalized Feed Algorithm**: Delivers a tailored content feed based on recency, user interest, engagement, and content utility, with diversity caps to prevent information overload.
 
 ### Backend

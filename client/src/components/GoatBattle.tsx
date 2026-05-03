@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -165,7 +166,11 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
             <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs">{category}</Badge>
           </div>
           {influencerChallenge && (
-            <div className="flex items-center gap-1.5 mt-1.5">
+            <Link
+              href={`/creator/${influencerChallenge.handle.replace("@", "")}`}
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center gap-1.5 mt-1.5 w-fit hover:opacity-80 transition-opacity"
+            >
               <img
                 src={influencerChallenge.avatar}
                 alt=""
@@ -175,7 +180,7 @@ export function GoatBattle({ id, title, category, options: initialOptions, onVot
                 {influencerChallenge.name}'s Weekly Challenge
               </span>
               <Trophy className="w-3 h-3 text-amber-400 ml-0.5" />
-            </div>
+            </Link>
           )}
         </div>
 
