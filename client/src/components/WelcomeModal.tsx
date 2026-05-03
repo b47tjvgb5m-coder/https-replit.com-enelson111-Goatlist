@@ -75,6 +75,7 @@ export function WelcomeModal() {
   function dismiss() {
     localStorage.setItem(STORAGE_KEY, "1");
     setOpen(false);
+    document.dispatchEvent(new CustomEvent("goatlist:welcome-dismissed"));
   }
 
   function handleExplore() {
