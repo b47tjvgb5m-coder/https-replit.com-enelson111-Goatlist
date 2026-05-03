@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { KitCard } from "@/components/KitCard";
 import { FeedCard } from "@/components/FeedCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown, CheckCircle2, ChevronRight, X, ExternalLink, Package, Info, Pencil, Check, ArrowLeft, Grid3X3, FileText, UserPlus, UserCheck, Sparkles, Loader2, PlusCircle } from "lucide-react";
+import { Settings, Share2, MapPin, Link as LinkIcon, TrendingUp, Users, DollarSign, Crown, CheckCircle2, ChevronRight, X, ExternalLink, Package, Info, Pencil, Check, ArrowLeft, Grid3X3, FileText, UserPlus, UserCheck, Sparkles, Loader2, PlusCircle, Lock, Globe } from "lucide-react";
 import profileCover from "@assets/generated_images/futuristic_abstract_profile_cover_background.png";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
 import { motion, AnimatePresence } from "framer-motion";
@@ -28,6 +28,9 @@ const earningData = [
 ];
 
 const DUNBAR_LIMIT = 150;
+
+const mockFollowing: TribeMember[] = tribeMembersMock.slice(0, 16);
+const mockFollowers: TribeMember[] = tribeMembersMock;
 
 const SPECIALTY_COLORS: Record<string, string> = {
   "Health & Wellness": "bg-emerald-500/10 text-emerald-600",
@@ -197,6 +200,122 @@ function MemberSheet({ member, onClose, onUnfollow }: { member: TribeMember; onC
               Unfollow
             </Button>
           </div>
+        </div>
+      </motion.div>
+    </>
+  );
+}
+
+// ─── Follow List Sheet ────────────────────────────────────────────────────────
+function FollowListSheet({
+  type,
+  isOwn,
+  isPrivate,
+  onTogglePrivacy,
+  onClose,
+}: {
+  type: "followers" | "following";
+  isOwn: boolean;
+  isPrivate: boolean;
+  onTogglePrivacy?: () => void;
+  onClose: () => void;
+}) {
+  const [search, setSearch] = useState("");
+  const list = type === "following" ? mockFollowing : mockFollowers;
+  const filtered = list.filter(m =>
+    m.name.toLowerCase().includes(search.toLowerCase()) ||
+    m.handle.toLowerCase().includes(search.toLowerCase())
+  );
+  const count = type === "following" ? "847" : "12.5k";
+  const title = type === "following" ? "Following" : "Followers";
+
+  return (
+    <>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <motion.div
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={{ type: "spring", stiffness: 380, damping: 38 }}
+        className="fixed bottom-0 left-0 right-0 z-50 bg-background rounded-t-2xl border-t border-border shadow-2xl max-w-lg mx-auto max-h-[80vh] flex flex-col"
+      >
+        <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
+          <div className="w-10 h-1 rounded-full bg-border" />
+        </div>
+
+        <div className="px-5 pt-2 pb-3 flex-shrink-0 border-b border-border">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <h2 className="font-heading font-bold text-lg">{count} {title}</h2>
+              {isOwn && onTogglePrivacy && (
+                <button
+                  onClick={onTogglePrivacy}
+                  className={`flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border transition-colors ${
+                    isPrivate
+                      ? "border-amber-400/50 text-amber-500 bg-amber-500/10 hover:bg-amber-500/20"
+                      : "border-border text-muted-foreground hover:bg-accent"
+                  }`}
+                  data-testid={`toggle-privacy-${type}`}
+                >
+                  {isPrivate ? <><Lock className="w-3 h-3 mr-0.5" /> Private</> : <><Globe className="w-3 h-3 mr-0.5" /> Public</>}
+                </button>
+              )}
+            </div>
+            <button
+              onClick={onClose}
+              className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center"
+              data-testid="button-close-follow-sheet"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <input
+            type="text"
+            placeholder={`Search ${title.toLowerCase()}...`}
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="w-full bg-secondary/60 border border-border rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+            data-testid={`input-search-${type}`}
+          />
+        </div>
+
+        <div className="overflow-y-auto flex-1 py-2">
+          {isPrivate && !isOwn ? (
+            <div className="text-center py-16 text-muted-foreground">
+              <Lock className="w-10 h-10 mx-auto mb-3 opacity-30" />
+              <p className="font-semibold">This list is private</p>
+              <p className="text-sm mt-1">Only the account owner can see it.</p>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="text-center py-16 text-muted-foreground text-sm">No results for "{search}"</div>
+          ) : (
+            filtered.map(member => (
+              <div
+                key={member.id}
+                className="flex items-center gap-3 px-5 py-3 hover:bg-accent/40 transition-colors"
+                data-testid={`row-follow-${member.id}`}
+              >
+                <Avatar className="w-10 h-10 flex-shrink-0">
+                  <AvatarImage src={member.avatar} />
+                  <AvatarFallback>{member.name[0]}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1">
+                    <span className="font-semibold text-sm truncate">{member.name}</span>
+                    {member.isVerified && <CheckCircle2 className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />}
+                  </div>
+                  <div className="text-xs text-muted-foreground truncate">{member.handle}</div>
+                </div>
+                <Badge variant="outline" className="text-[10px] shrink-0 hidden sm:flex">{member.specialty}</Badge>
+              </div>
+            ))
+          )}
         </div>
       </motion.div>
     </>
@@ -422,6 +541,7 @@ function PublicProfile({ handle }: { handle: string }) {
   const [, navigate] = useLocation();
   const { isFollowing, follow, unfollow } = useTribeMembers();
   const [activeTab, setActiveTab] = useState<"posts" | "kits">("posts");
+  const [followListOpen, setFollowListOpen] = useState<"followers" | "following" | null>(null);
 
   const clean = handle.replace("@", "").toLowerCase();
 
@@ -541,11 +661,24 @@ function PublicProfile({ handle }: { handle: string }) {
         )}
 
         {/* Stats */}
-        <div className="flex gap-6 bg-card border border-border p-4 rounded-xl shadow-sm mb-6">
-          <div className="text-center flex-1">
+        <div className="flex gap-4 bg-card border border-border p-4 rounded-xl shadow-sm mb-6">
+          <button
+            onClick={() => setFollowListOpen("followers")}
+            className="text-center flex-1 hover:opacity-75 transition-opacity"
+            data-testid="btn-public-followers"
+          >
             <div className="font-heading font-bold text-xl">{profile.followers}</div>
             <div className="text-xs text-muted-foreground uppercase tracking-wider">Followers</div>
-          </div>
+          </button>
+          <div className="w-px bg-border" />
+          <button
+            onClick={() => setFollowListOpen("following")}
+            className="text-center flex-1 hover:opacity-75 transition-opacity"
+            data-testid="btn-public-following"
+          >
+            <div className="font-heading font-bold text-xl">847</div>
+            <div className="text-xs text-muted-foreground uppercase tracking-wider">Following</div>
+          </button>
           <div className="w-px bg-border" />
           <div className="text-center flex-1">
             <div className="font-heading font-bold text-xl">{profile.kitsCount || userKits.length}</div>
@@ -607,6 +740,17 @@ function PublicProfile({ handle }: { handle: string }) {
             )}
           </div>
         )}
+
+        <AnimatePresence>
+          {followListOpen && (
+            <FollowListSheet
+              type={followListOpen}
+              isOwn={false}
+              isPrivate={false}
+              onClose={() => setFollowListOpen(null)}
+            />
+          )}
+        </AnimatePresence>
       </main>
     </div>
   );
@@ -615,11 +759,27 @@ function PublicProfile({ handle }: { handle: string }) {
 // ─── Profile Page ────────────────────────────────────────────────────────────
 export default function Profile() {
   const params = useParams<{ handle?: string }>();
-  if (params.handle) return <PublicProfile handle={params.handle} />;
 
   const { data: feed, isLoading: feedLoading } = usePersonalizedFeed(currentUser?.id);
+  const [followListOpen, setFollowListOpen] = useState<"followers" | "following" | null>(null);
+  const [followersPrivate, setFollowersPrivate] = useState(() => localStorage.getItem("goatlist_followers_private") === "true");
+  const [followingPrivate, setFollowingPrivate] = useState(() => localStorage.getItem("goatlist_following_private") === "true");
+
+  if (params.handle) return <PublicProfile handle={params.handle} />;
+
   const userKits = kits;
   const userPosts = feedItems;
+
+  const toggleFollowersPrivacy = () => {
+    const next = !followersPrivate;
+    setFollowersPrivate(next);
+    localStorage.setItem("goatlist_followers_private", String(next));
+  };
+  const toggleFollowingPrivacy = () => {
+    const next = !followingPrivate;
+    setFollowingPrivate(next);
+    localStorage.setItem("goatlist_following_private", String(next));
+  };
 
   return (
     <div className="min-h-screen bg-background font-sans text-foreground">
@@ -672,11 +832,34 @@ export default function Profile() {
           </div>
 
           {/* Quick Stats */}
-          <div className="flex gap-6 bg-card border border-border p-4 rounded-xl shadow-sm mb-2 md:mb-0 w-full md:w-auto justify-between md:justify-start">
-            <div className="text-center">
+          <div className="flex gap-4 bg-card border border-border p-4 rounded-xl shadow-sm mb-2 md:mb-0 w-full md:w-auto justify-between md:justify-start">
+            <button
+              onClick={() => setFollowListOpen("followers")}
+              className="text-center hover:opacity-75 transition-opacity"
+              data-testid="btn-own-followers"
+            >
               <div className="font-heading font-bold text-2xl">12.5k</div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wider">Followers</div>
-            </div>
+              <div className="flex items-center gap-1 justify-center">
+                <span className="text-xs text-muted-foreground uppercase tracking-wider">Followers</span>
+                {followersPrivate
+                  ? <Lock className="w-3 h-3 text-amber-500" />
+                  : <Globe className="w-3 h-3 text-muted-foreground/40" />}
+              </div>
+            </button>
+            <div className="w-px bg-border" />
+            <button
+              onClick={() => setFollowListOpen("following")}
+              className="text-center hover:opacity-75 transition-opacity"
+              data-testid="btn-own-following"
+            >
+              <div className="font-heading font-bold text-2xl">847</div>
+              <div className="flex items-center gap-1 justify-center">
+                <span className="text-xs text-muted-foreground uppercase tracking-wider">Following</span>
+                {followingPrivate
+                  ? <Lock className="w-3 h-3 text-amber-500" />
+                  : <Globe className="w-3 h-3 text-muted-foreground/40" />}
+              </div>
+            </button>
             <div className="w-px bg-border" />
             <div className="text-center">
               <div className="font-heading font-bold text-2xl">450</div>
@@ -849,6 +1032,17 @@ export default function Profile() {
           </TabsContent>
         </Tabs>
 
+        <AnimatePresence>
+          {followListOpen && (
+            <FollowListSheet
+              type={followListOpen}
+              isOwn={true}
+              isPrivate={followListOpen === "followers" ? followersPrivate : followingPrivate}
+              onTogglePrivacy={followListOpen === "followers" ? toggleFollowersPrivacy : toggleFollowingPrivacy}
+              onClose={() => setFollowListOpen(null)}
+            />
+          )}
+        </AnimatePresence>
       </main>
     </div>
   );
