@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { User, Kit, FeedItem, kits, feedItems, currentUser, TribeMember, tribeMembersMock, currentUserTribe, TRIBE_CATEGORIES } from "@/lib/mockData";
+import { useTribeMembers } from "@/lib/useTribeMembers";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -230,7 +231,7 @@ function CategorySelector({ value, onChange, onClose }: { value: string; onChang
 
 // ─── Tribes Tab ─────────────────────────────────────────────────────────────
 function TribesTab() {
-  const [members, setMembers] = useState<TribeMember[]>(tribeMembersMock);
+  const { members, unfollow } = useTribeMembers();
   const [tribeCategory, setTribeCategory] = useState(currentUserTribe.category);
   const [selectedMember, setSelectedMember] = useState<TribeMember | null>(null);
   const [showDunbar, setShowDunbar] = useState(false);
@@ -244,7 +245,7 @@ function TribesTab() {
   const progressColor = atLimit ? "bg-red-500" : nearLimit ? "bg-amber-500" : "bg-emerald-500";
 
   function handleUnfollow(id: string) {
-    setMembers(prev => prev.filter(m => m.id !== id));
+    unfollow(id);
   }
 
   return (
@@ -399,6 +400,16 @@ function TribesTab() {
   );
 }
 
+// ─── Live tribe count badge ──────────────────────────────────────────────────
+function TribeCountBadge() {
+  const { members } = useTribeMembers();
+  return (
+    <span className="text-xs font-normal bg-secondary text-muted-foreground px-1.5 py-0.5 rounded-full">
+      {members.length}
+    </span>
+  );
+}
+
 // ─── Profile Page ────────────────────────────────────────────────────────────
 export default function Profile() {
   const userKits = kits;
@@ -483,7 +494,7 @@ export default function Profile() {
             </TabsTrigger>
             <TabsTrigger value="tribe" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-heading font-bold text-base flex items-center gap-2" data-testid="tab-my-tribe">
               My Tribe
-              <span className="text-xs font-normal bg-secondary text-muted-foreground px-1.5 py-0.5 rounded-full">{tribeMembersMock.length}</span>
+              <TribeCountBadge />
             </TabsTrigger>
             <TabsTrigger value="kits" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3 font-heading font-bold text-base" data-testid="tab-my-kits">
               My Kits

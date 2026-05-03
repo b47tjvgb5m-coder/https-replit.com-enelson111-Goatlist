@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Heart, Package } from "lucide-react";
+import { Heart, Package, UserPlus, UserCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
 import { useLocation } from "wouter";
 import { ShareButton } from "./ShareButton";
 import rekoIcon from "@assets/generated_images/token_icon_for_reko_currency.png";
+import { useTribeMembers } from "@/lib/useTribeMembers";
+import { TribeMember } from "@/lib/mockData";
 
 interface KitCardProps {
   kit: any;
@@ -13,10 +16,33 @@ interface KitCardProps {
 
 export function KitCard({ kit }: KitCardProps) {
   const [, navigate] = useLocation();
+  const [justFollowed, setJustFollowed] = useState(false);
+  const { isFollowing, follow } = useTribeMembers();
   const products = kit.products || [];
   const creator = kit.creator;
   const totalCents = products.reduce((s: number, p: any) => s + (p.price || 0), 0);
   const totalReko = products.reduce((s: number, p: any) => s + (p.rekoReward || 0), 0);
+
+  const creatorId = creator?.id || creator?.handle || "creator";
+  const following = isFollowing(creatorId);
+
+  function handleFollow(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (following) return;
+    const member: TribeMember = {
+      id: creatorId,
+      name: creator?.name || "Creator",
+      handle: `@${(creator?.handle || "creator").replace("@", "")}`,
+      avatar: creator?.avatar || "",
+      specialty: kit.category || "Health & Wellness",
+      bio: kit.description || "",
+      kitsCount: 1,
+      followersCount: "0",
+    };
+    follow(member);
+    setJustFollowed(true);
+    setTimeout(() => setJustFollowed(false), 2000);
+  }
 
   return (
     <motion.div
@@ -104,6 +130,20 @@ export function KitCard({ kit }: KitCardProps) {
             <span className="text-xs font-medium text-foreground/80 truncate max-w-[80px]">
               @{creator?.handle || "creator"}
             </span>
+            <button
+              onClick={handleFollow}
+              data-testid={`button-follow-kit-${kit.id}`}
+              className={`flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border transition-all ${
+                following || justFollowed
+                  ? "border-primary/30 text-primary bg-primary/5"
+                  : "border-border text-muted-foreground hover:border-primary hover:text-primary"
+              }`}
+            >
+              {following || justFollowed
+                ? <><UserCheck className="w-2.5 h-2.5" /> Following</>
+                : <><UserPlus className="w-2.5 h-2.5" /> Follow</>
+              }
+            </button>
           </div>
 
           <div className="flex items-center gap-2 text-muted-foreground" onClick={e => e.stopPropagation()}>

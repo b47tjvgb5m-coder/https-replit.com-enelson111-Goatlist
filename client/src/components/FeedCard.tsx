@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Heart, MessageCircle, MoreHorizontal, Globe, Send, ThumbsUp } from "lucide-react";
+import { Heart, MessageCircle, MoreHorizontal, Globe, Send, ThumbsUp, UserPlus, UserCheck } from "lucide-react";
 import { GoatRank } from "./GoatRank";
 import { KitCard } from "./KitCard";
 import { ShareButton } from "./ShareButton";
 import { formatDistanceToNow } from "date-fns";
 import { useKit, useGoatRank } from "@/lib/hooks";
-import { mockPublicComments, PublicComment, currentUser } from "@/lib/mockData";
+import { mockPublicComments, PublicComment, currentUser, TribeMember } from "@/lib/mockData";
+import { useTribeMembers, CATEGORY_FROM_POST } from "@/lib/useTribeMembers";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +40,30 @@ export function FeedCard({ item }: FeedCardProps) {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [comments, setComments] = useState<PublicComment[]>(mockPublicComments[item.id] || []);
   const [commentInput, setCommentInput] = useState("");
+  const [justFollowed, setJustFollowed] = useState(false);
+  const { isFollowing, follow } = useTribeMembers();
+
+  const authorId = item.author?.id || item.author?.handle || "unknown";
+  const isSelf = authorId === currentUser.id || item.author?.handle === currentUser.handle?.replace("@", "");
+  const following = isFollowing(authorId);
+
+  function handleFollow(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (following || isSelf) return;
+    const member: TribeMember = {
+      id: authorId,
+      name: item.author?.name || "User",
+      handle: item.author?.handle ? `@${item.author.handle.replace("@", "")}` : "@user",
+      avatar: item.author?.avatar || "",
+      specialty: CATEGORY_FROM_POST[item.category] || "Health & Wellness",
+      bio: "",
+      kitsCount: 0,
+      followersCount: "0",
+    };
+    follow(member);
+    setJustFollowed(true);
+    setTimeout(() => setJustFollowed(false), 2000);
+  }
 
   const timestamp = item.createdAt
     ? formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })
@@ -87,9 +112,28 @@ export function FeedCard({ item }: FeedCardProps) {
             </span>
           </div>
         </div>
-        <Button variant="ghost" size="icon" className="text-muted-foreground">
-          <MoreHorizontal className="w-5 h-5" />
-        </Button>
+        <div className="flex items-center gap-1">
+          {!isSelf && (
+            <button
+              onClick={handleFollow}
+              data-testid={`button-follow-${authorId}`}
+              className={cn(
+                "flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border transition-all",
+                following || justFollowed
+                  ? "border-primary/30 text-primary bg-primary/5"
+                  : "border-border text-muted-foreground hover:border-primary hover:text-primary"
+              )}
+            >
+              {following || justFollowed
+                ? <><UserCheck className="w-3 h-3" /> Following</>
+                : <><UserPlus className="w-3 h-3" /> Follow</>
+              }
+            </button>
+          )}
+          <Button variant="ghost" size="icon" className="text-muted-foreground">
+            <MoreHorizontal className="w-5 h-5" />
+          </Button>
+        </div>
       </div>
 
       {/* Content Body */}
