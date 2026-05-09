@@ -154,33 +154,17 @@ export default function MyGoatlistPage() {
   const [showCreateKit, setShowCreateKit] = useState(false);
   const [activeTab, setActiveTab] = useState("kits");
 
-  const TUTORIAL_KEY = "goatlist_kit_tutorial_seen_v1";
-
-  const markTutorialSeen = () => {
-    try { localStorage.setItem(TUTORIAL_KEY, "1"); } catch {}
-  };
-
   const openTutorial = () => setShowTutorial(true);
-
-  const handleCloseTutorial = () => {
-    markTutorialSeen();
-    setShowTutorial(false);
-  };
-
+  const handleCloseTutorial = () => setShowTutorial(false);
   const handleStartBuilding = () => {
-    markTutorialSeen();
+    setShowTutorial(false);
     setShowCreateKit(true);
   };
 
-  // Auto-show tutorial once for first-time visitors on the Kits tab
+  // Auto-show tutorial every time the page loads
   useEffect(() => {
-    try {
-      const seen = localStorage.getItem(TUTORIAL_KEY);
-      if (!seen) {
-        const timer = setTimeout(() => setShowTutorial(true), 700);
-        return () => clearTimeout(timer);
-      }
-    } catch {}
+    const timer = setTimeout(() => setShowTutorial(true), 700);
+    return () => clearTimeout(timer);
   }, []);
 
   const { data: myKits = [], isLoading: kitsLoading } = useQuery<any[]>({
