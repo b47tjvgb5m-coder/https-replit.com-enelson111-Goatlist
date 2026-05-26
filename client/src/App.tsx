@@ -26,6 +26,39 @@ import { KeyboardShortcutsModal } from "@/components/KeyboardShortcutsModal";
 import { WelcomeModal } from "@/components/WelcomeModal";
 import { TribeAssignSheet } from "@/components/TribeAssignSheet";
 import { TutorialCarousel } from "@/components/TutorialCarousel";
+import { KitTutorialModal } from "@/components/KitTutorialModal";
+
+const WELCOME_KEY = "goatlist_welcomed_v3";
+
+function AppTutorial() {
+  const [showTutorial, setShowTutorial] = useState(false);
+  const [showCreateKit, setShowCreateKit] = useState(false);
+
+  useEffect(() => {
+    const welcomeAlreadySeen = !!localStorage.getItem(WELCOME_KEY);
+
+    if (welcomeAlreadySeen) {
+      // Returning user — no welcome modal, show tutorial after short delay
+      const t = setTimeout(() => setShowTutorial(true), 1000);
+      return () => clearTimeout(t);
+    } else {
+      // First-time user — wait for welcome modal to be dismissed, then show tutorial
+      const handler = () => {
+        setTimeout(() => setShowTutorial(true), 500);
+      };
+      document.addEventListener("goatlist:welcome-dismissed", handler);
+      return () => document.removeEventListener("goatlist:welcome-dismissed", handler);
+    }
+  }, []);
+
+  return (
+    <KitTutorialModal
+      open={showTutorial}
+      onClose={() => setShowTutorial(false)}
+      onStartBuilding={() => { setShowTutorial(false); setShowCreateKit(false); }}
+    />
+  );
+}
 
 function isTyping(): boolean {
   const tag = document.activeElement?.tagName?.toLowerCase();
@@ -198,6 +231,7 @@ function App() {
           <Toaster />
           <GlobalShortcuts />
           <WelcomeModal />
+          <AppTutorial />
           <TutorialCarousel />
           <TribeAssignSheet />
           <Router />

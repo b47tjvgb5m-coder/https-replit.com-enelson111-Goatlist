@@ -161,11 +161,6 @@ export default function MyGoatlistPage() {
     setShowCreateKit(true);
   };
 
-  // Auto-show tutorial every time the page loads
-  useEffect(() => {
-    const timer = setTimeout(() => setShowTutorial(true), 700);
-    return () => clearTimeout(timer);
-  }, []);
 
   const { data: myKits = [], isLoading: kitsLoading } = useQuery<any[]>({
     queryKey: [`/api/users/${currentUser.id}/kits`],
